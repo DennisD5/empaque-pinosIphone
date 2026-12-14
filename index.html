@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Empaque Pinos" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>Empaque Pinos — Calculadora</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F2F2F7;
+      color: #111827;
+      overscroll-behavior-y: none;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .safe-bottom {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+    .safe-top {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+    }
+    /* Quita flechas nativas si algún navegador las muestra */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#E5E5EA]">
+
+  <!-- Contenedor principal estilo iPhone -->
+  <div class="w-full max-w-[480px] min-h-screen flex flex-col bg-[#F2F2F7] shadow-2xl safe-bottom relative">
+
+    <!-- Notificación Toast (con soporte para Deshacer) -->
+    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-4 py-2.5 rounded-2xl bg-gray-900 text-white text-sm font-bold shadow-xl flex items-center gap-3">
+      <span id="toastMsg" class="leading-tight"></span>
+      <button id="toastUndoBtn" type="button" onclick="undoLastPartialDelete()" class="hidden px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 text-xs font-black shrink-0 active:scale-95 transition">
+        Deshacer
+      </button>
+    </div>
+
+    <!-- Encabezado fijo + 3 Pestañas de Línea -->
+    <header class="sticky top-0 z-30 bg-[#F2F2F7]/95 backdrop-blur-md border-b border-gray-200/90 safe-top">
+      <div class="px-3.5 pt-2 pb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L6 10h3l-4 7h5v5h4v-5h5l-4-7h3L12 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-black tracking-tight text-gray-900 leading-none">Empaque Pinos</h1>
+            <p class="text-[11px] font-semibold text-gray-500 mt-0.5 truncate">Calculadora de Producción</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openHistoryModal()" title="Historial de órdenes"
+            class="relative h-9 px-2.5 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 shadow-xs active:scale-95 transition">
+            <span>🕒</span>
+            <span id="historyCountBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-black inline-flex items-center justify-center tabular">0</span>
+          </button>
+          <button type="button" onclick="copySummary()" title="Copiar resumen"
+            class="h-9 px-2.5 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 shadow-xs active:scale-95 transition">
+            <span>📋</span>
+            <span class="hidden sm:inline">Copiar</span>
+          </button>
+          <button type="button" onclick="openHelpModal()" title="Ayuda rápida"
+            class="h-9 w-9 rounded-xl bg-white border border-gray-200 text-gray-700 text-sm font-black flex items-center justify-center shadow-xs active:scale-95 transition">
+            ?
+          </button>
+          <button type="button" onclick="openResetModal()" title="Nueva orden en esta línea"
+            class="h-9 px-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold active:scale-95 transition">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Pestañas independientes que nunca se borran entre sí -->
+      <div id="lineTabsBar" class="px-3 pb-2.5 grid grid-cols-3 gap-1.5"></div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 px-3 pt-3 pb-6 space-y-3">
+
+      <!-- 1. TARJETA PRINCIPAL: RESPUESTA RÁPIDA PARA LÍDERES + SEMÁFORO -->
+      <section id="leaderCard" class="bg-white rounded-3xl shadow-sm border border-gray-200/90 p-4 space-y-3">
+        <!-- Encabezado de Orden Activa y Estado -->
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="activeOrderBadge" class="text-base font-black text-gray-900 truncate max-w-[210px]">RR2626-355TWEST</span>
+              <span id="activeColorPill" class="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide border">ORANGE · V</span>
+            </div>
+            <div id="statusSubtitle" class="text-xs font-bold mt-1 text-blue-700">En progreso hacia el 100%</div>
+          </div>
+          <div class="text-right shrink-0 tabular">
+            <div id="pctBig" class="text-2xl font-black leading-none text-gray-900">0.0%</div>
+            <div id="treesPackedSmall" class="text-[11px] font-bold text-gray-500 mt-1">0 árb.</div>
+          </div>
+        </div>
+
+        <!-- Barra de Progreso con marcas de 100% y 110% -->
+        <div class="space-y-1">
+          <div class="relative h-4 rounded-full bg-gray-200 overflow-hidden">
+            <div id="progressBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 0%;"></div>
+            <!-- Marca 100% (100/115 = 86.95%) -->
+            <div class="absolute top-0 bottom-0 w-0.5 bg-gray-900/70" style="left: 86.95%;"></div>
+            <!-- Marca 110% (110/115 = 95.65%) -->
+            <div class="absolute top-0 bottom-0 w-0.5 bg-red-600" style="left: 95.65%;"></div>
+          </div>
+          <div class="relative h-3.5 text-[10px] font-extrabold text-gray-400 tabular">
+            <span class="absolute left-0">0%</span>
+            <span class="absolute -translate-x-1/2 text-gray-700" style="left: 86.95%;">100%</span>
+            <span class="absolute -translate-x-1/2 text-red-600" style="left: 95.65%;">110%</span>
+          </div>
+        </div>
+
+        <!-- Metas Totales 100% y 110% -->
+        <div class="grid grid-cols-2 gap-2 text-xs tabular">
+          <div class="rounded-xl bg-gray-50 border border-gray-200/80 px-3 py-2">
+            <div class="text-[10px] font-extrabold uppercase text-gray-400">Meta Mínima (100%)</div>
+            <div id="meta100Val" class="text-sm font-black text-gray-900 mt-0.5">0</div>
+            <div id="meta100Pallets" class="text-[11px] font-bold text-gray-500 mt-0.5 leading-tight">—</div>
+          </div>
+          <div class="rounded-xl bg-gray-50 border border-gray-200/80 px-3 py-2">
+            <div class="text-[10px] font-extrabold uppercase text-gray-400">Tope Máximo (110%)</div>
+            <div id="meta110Val" class="text-sm font-black text-gray-900 mt-0.5">0</div>
+            <div id="meta110Pallets" class="text-[11px] font-bold text-gray-500 mt-0.5 leading-tight">—</div>
+          </div>
+        </div>
+
+        <!-- Respuesta directa para líderes (Paletas + Cajas faltantes) -->
+        <div id="leaderAnswerArea" class="space-y-2"></div>
+      </section>
+
+      <!-- 2. IDENTIFICADOR DE ORDEN, COLOR/SÍMBOLO Y MODO -->
+      <section class="bg-white rounded-3xl shadow-sm border border-gray-200/90 p-3.5 space-y-3">
+        <!-- Nombre de orden + Color + Símbolo -->
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-6">
+            <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Nombre / Código Orden</label>
+            <input id="orderNameInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+              placeholder="Ej. RR2626-355TWEST"
+              oninput="updateOrderField('orderName', this.value)"
+              class="w-full h-11 rounded-xl bg-gray-100 border border-gray-200 px-3 text-xs font-black text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="col-span-4">
+            <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Color</label>
+            <select id="orderColorSelect" onchange="updateOrderField('color', this.value)"
+              class="w-full h-11 rounded-xl bg-gray-100 border border-gray-200 px-2 text-xs font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ORANGE">🟠 ORANGE</option>
+              <option value="BLUE">🔵 BLUE</option>
+              <option value="GREEN">🟢 GREEN</option>
+              <option value="RED">🔴 RED</option>
+              <option value="YELLOW">🟡 YELLOW</option>
+              <option value="BROWN">🟤 BROWN</option>
+              <option value="PURPLE">🟣 PURPLE</option>
+              <option value="WHITE">⚪ WHITE</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Símb.</label>
+            <input id="orderSymbolInput" type="text" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false"
+              placeholder="V / 4"
+              oninput="updateOrderField('symbol', this.value)"
+              class="w-full h-11 rounded-xl bg-gray-100 border border-gray-200 px-1.5 text-center text-xs font-black text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Selector de Modo (Normal / Sorteo 2 / Sorteo 3) y Empaque (Cajas / Bolsas) -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex-1 bg-gray-100 p-1 rounded-xl grid grid-cols-3 gap-1">
+            <button id="modeBtn-1" type="button" onclick="setMode(1)" class="py-2 rounded-lg text-[11px] font-extrabold transition">Normal (1)</button>
+            <button id="modeBtn-2" type="button" onclick="setMode(2)" class="py-2 rounded-lg text-[11px] font-extrabold transition">Sorteo (2)</button>
+            <button id="modeBtn-3" type="button" onclick="setMode(3)" class="py-2 rounded-lg text-[11px] font-extrabold transition">Sorteo (3)</button>
+          </div>
+          <div class="bg-gray-100 p-1 rounded-xl grid grid-cols-2 gap-1 shrink-0">
+            <button id="unitBtn-cajas" type="button" onclick="setUnit('cajas')" class="px-2.5 py-2 rounded-lg text-[11px] font-extrabold transition">Cajas</button>
+            <button id="unitBtn-bolsas" type="button" onclick="setUnit('bolsas')" class="px-2.5 py-2 rounded-lg text-[11px] font-extrabold transition">Bolsas</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CONTADORES DE PRODUCCIÓN EN PISO (Paletas cerradas, Parciales y Abiertas) -->
+      <section id="countersContainer" class="space-y-3"></section>
+
+      <!-- 4. CONFIGURACIÓN DE HOJAS / FÓRMULA EXCEL (QNTY - Net Available) -->
+      <section class="bg-white rounded-3xl shadow-sm border border-gray-200/90 overflow-hidden">
+        <button type="button" onclick="toggleConfigSection()"
+          class="w-full px-4 py-3.5 flex items-center justify-between gap-2 bg-gray-50/80 border-b border-gray-100 active:bg-gray-100 transition">
+          <div class="text-left">
+            <div class="text-xs font-black text-gray-900 uppercase tracking-wide">⚙️ Datos de la Hoja (Excel)</div>
+            <div id="configSummarySubtitle" class="text-[11px] font-semibold text-gray-500 mt-0.5 tabular">QNTY, Net Available y configuración de empaque</div>
+          </div>
+          <span id="configChevron" class="text-xs font-black text-gray-500 px-2.5 py-1 rounded-lg bg-white border border-gray-200">Ocultar ▲</span>
+        </button>
+        <div id="sheetsConfigContainer" class="p-3.5 space-y-3.5"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: LIMPIAR / NUEVA ORDEN -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h3 class="text-lg font-black text-gray-900">¿Empezar nueva orden?</h3>
+        <p id="resetModalMsg" class="text-xs font-semibold text-gray-500">Se guardará una copia automática en el Historial antes de limpiar esta pestaña.</p>
+      </div>
+      <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-bold text-emerald-900">
+        🕒 Respaldo automático: si la borras por accidente, podrás verla y restaurarla desde el botón <b>🕒 Historial</b>.
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeResetModal()" class="py-3 rounded-xl bg-gray-100 text-gray-800 text-sm font-extrabold">Cancelar</button>
+        <button type="button" onclick="confirmResetOrder()" class="py-3 rounded-xl bg-red-600 text-white text-sm font-extrabold">Sí, limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR PALETA PARCIAL MANUAL -->
+  <div id="partialModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h3 class="text-lg font-black text-gray-900">Agregar Paleta Parcial</h3>
+        <p id="partialModalSubtitle" class="text-xs font-semibold text-gray-500">Ingresa cuántas cajas lleva esta paleta parcial.</p>
+      </div>
+      <div>
+        <label id="partialModalLabel" class="block text-xs font-bold text-gray-500 mb-1">Cantidad de cajas</label>
+        <input id="partialModalInput" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ej. 3"
+          class="w-full h-12 rounded-xl bg-amber-50 border border-amber-300 px-3 text-lg font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closePartialModal()" class="py-3 rounded-xl bg-gray-100 text-gray-800 text-sm font-extrabold">Cancelar</button>
+        <button type="button" onclick="confirmAddPartial()" class="py-3 rounded-xl bg-amber-500 text-gray-950 text-sm font-black">Guardar Parcial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AYUDA RÁPIDA -->
+  <div id="helpModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3.5 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-gray-900">Guía Rápida</h3>
+        <button type="button" onclick="closeHelpModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-black">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-gray-600 leading-relaxed">
+        <div class="p-3 rounded-2xl bg-gray-50 border border-gray-200">
+          <div class="font-black text-gray-900 mb-0.5">1. Fórmula del Excel (QNTY y Net Available)</div>
+          <p>Ingresa <b>QNTY</b> y el <b>Net Available</b> seleccionando su botón <b>−</b> o <b>+</b>. Ejemplo: <code>99,940.50 − (−59.50) = 100,000</code> (100%) y <code>110,000</code> (110%).</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="font-black text-emerald-900 mb-0.5">2. Semáforo de Paro</div>
+          <p><b>Azul:</b> aún falta para llegar al 100%.<br><b>Verde (100%–110%):</b> zona segura, ya pueden parar la orden.<br><b>Rojo (&gt;110%):</b> se pasaron del tope permitido.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+          <div class="font-black text-amber-900 mb-0.5">3. Cerrar Paleta Completa o Parcial</div>
+          <p>Si tienes <b>cajas abiertas</b> iguales o mayores a una paleta, el botón verde cierra 1 paleta completa. Si tienes menos (ej. 3 cajas), el botón ámbar la guarda como <b>paleta parcial</b> sumando sus pinos exactos.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200">
+          <div class="font-black text-blue-900 mb-0.5">4. Sorteo Doble (2) o Triple (3)</div>
+          <p>Cada tamaño lleva su propia hoja y conteo, pero todos se suman al mismo 100%–110%. Arriba verás cuántas cajas/paletas faltan traducidas a cada tamaño.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-purple-50 border border-purple-200">
+          <div class="font-black text-purple-900 mb-0.5">5. Historial y Recuperación (🕒)</div>
+          <p>Cada vez que limpias una línea se guarda una copia automática en el <b>Historial</b>. Ahí puedes consultar resultados anteriores, copiarlos o restaurarlos si borraste algo por accidente.</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeHelpModal()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-black">Entendido</button>
+    </div>
+  </div>
+
+  <!-- MODAL: HISTORIAL DE ÓRDENES -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl w-full max-w-[440px] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-4 py-3.5 border-b border-gray-200 flex items-center justify-between gap-2 bg-gray-50">
+        <div>
+          <h3 class="text-base font-black text-gray-900">🕒 Historial de Órdenes</h3>
+          <p class="text-[11px] font-semibold text-gray-500">Respaldos automáticos al limpiar y guardados manuales</p>
+        </div>
+        <button type="button" onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-gray-200/80 text-gray-700 font-black shrink-0">✕</button>
+      </div>
+
+      <div class="p-3.5 border-b border-gray-100 space-y-2.5 bg-white">
+        <button type="button" onclick="saveCurrentToHistory()"
+          class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-black shadow-xs active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+          <span>💾</span>
+          <span id="saveCurrentHistoryBtnLabel">Guardar orden actual en el Historial</span>
+        </button>
+        <input id="historySearchInput" type="text" autocomplete="off" spellcheck="false"
+          placeholder="Buscar por orden, línea o fecha..."
+          oninput="renderHistoryList()"
+          class="w-full h-10 rounded-xl bg-gray-100 border border-gray-200 px-3 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <!-- Filtro por fecha (calendario + botones rápidos) -->
+        <div class="flex items-center gap-1.5">
+          <div class="relative flex-1 min-w-0">
+            <input id="historyDateInput" type="date" onchange="renderHistoryList()"
+              aria-label="Filtrar historial por fecha"
+              class="w-full h-10 rounded-xl bg-gray-100 border border-gray-200 px-2.5 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button id="historyDateTodayBtn" type="button" onclick="setHistoryDateFilter('today')"
+            class="h-10 px-2.5 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-extrabold shrink-0 active:scale-95 transition">
+            Hoy
+          </button>
+          <button id="historyDateYesterdayBtn" type="button" onclick="setHistoryDateFilter('yesterday')"
+            class="h-10 px-2.5 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-extrabold shrink-0 active:scale-95 transition">
+            Ayer
+          </button>
+          <button id="historyDateClearBtn" type="button" onclick="setHistoryDateFilter('clear')" title="Quitar filtro de fecha"
+            class="hidden h-10 w-10 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-black shrink-0 active:scale-95 transition">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="historyListContainer" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-[#F2F2F7]"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES, ESTILOS DE COLOR Y UTILIDADES NUMÉRICAS
+    // =========================================================================
+    const STORAGE_KEY = 'empaque_pinos_iphone_calc_v3';
+
+    const COLOR_STYLES = {
+      ORANGE: { dot: 'bg-orange-500', pill: 'bg-orange-100 text-orange-800 border-orange-300' },
+      BLUE:   { dot: 'bg-blue-600',   pill: 'bg-blue-100 text-blue-800 border-blue-300' },
+      GREEN:  { dot: 'bg-emerald-600',pill: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+      RED:    { dot: 'bg-red-600',    pill: 'bg-red-100 text-red-800 border-red-300' },
+      YELLOW: { dot: 'bg-amber-400',  pill: 'bg-amber-100 text-amber-900 border-amber-300' },
+      BROWN:  { dot: 'bg-amber-800',  pill: 'bg-amber-100 text-amber-950 border-amber-400' },
+      PURPLE: { dot: 'bg-purple-600', pill: 'bg-purple-100 text-purple-800 border-purple-300' },
+      WHITE:  { dot: 'bg-gray-300',   pill: 'bg-gray-100 text-gray-800 border-gray-300' }
+    };
+
+    function round2(n) {
+      return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseCleanNumber(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const cleaned = String(val).replace(/,/g, '').trim();
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function fmt(n, decimals = 0) {
+      const val = Number(n) || 0;
+      return val.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtAuto(n) {
+      const val = round2(n);
+      const hasDecimals = Math.abs(val - Math.round(val)) > 0.001;
+      return fmt(val, hasDecimals ? 2 : 0);
+    }
+
+    // Formatea con comas en vivo conservando el punto decimal y ceros finales al escribir
+    function formatLiveNumeric(rawVal, allowDecimal) {
+      if (rawVal === null || rawVal === undefined) return '';
+      let str = String(rawVal).replace(/,/g, '');
+      if (allowDecimal) {
+        str = str.replace(/[^0-9.]/g, '');
+        const firstDot = str.indexOf('.');
+        if (firstDot !== -1) {
+          str = str.slice(0, firstDot + 1) + str.slice(firstDot + 1).replace(/\./g, '');
+        }
+      } else {
+        str = str.replace(/[^0-9]/g, '');
+      }
+      if (str === '') return '';
+      const parts = str.split('.');
+      let intPart = parts[0].replace(/^0+(?=\d)/, '');
+      if (intPart === '' && parts.length > 1) intPart = '0';
+      const formattedInt = intPart ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+      return parts.length > 1 ? formattedInt + '.' + parts[1].slice(0, 2) : formattedInt;
+    }
+
+    function getUnitWord(unit, count = 2) {
+      const isBolsas = unit === 'bolsas';
+      if (count === 1) return isBolsas ? 'bolsa' : 'caja';
+      return isBolsas ? 'bolsas' : 'cajas';
+    }
+
+    function formatPalletsUnitsLong(totalUnits, uPerP, unit) {
+      const p = Math.floor(totalUnits / uPerP);
+      const u = totalUnits % uPerP;
+      const pWord = p === 1 ? 'paleta' : 'paletas';
+      const uWord = getUnitWord(unit, u);
+      if (p > 0 && u > 0) return `${p} ${pWord} + ${u} ${uWord}`;
+      if (p > 0) return `${p} ${pWord}`;
+      return `${u} ${uWord}`;
+    }
+
+    function formatPalletsUnitsShort(totalUnits, uPerP, unit) {
+      const p = Math.floor(totalUnits / uPerP);
+      const u = totalUnits % uPerP;
+      const uShort = unit === 'bolsas' ? 'b' : 'c';
+      if (p > 0 && u > 0) return `${p}p + ${u}${uShort}`;
+      if (p > 0) return `${p}p`;
+      return `${u}${uShort}`;
+    }
+
+    // =========================================================================
+    // 2. ESTADO INICIAL PRECARGADO (3 PESTAÑAS INDEPENDIENTES)
+    // =========================================================================
+    function createSheet(name, qnty = '', net = '', netSign = -1, treesPerUnit = 210, unitsPerPallet = 30, closed = 0, open = 0, partialPallets = []) {
+      return { name, qnty, net, netSign, treesPerUnit, unitsPerPallet, closed, open, partialPallets };
+    }
+
+    function buildDefaultState() {
+      return {
+        activeTabId: 'line4',
+        configOpen: true,
+        history: [],
+        tabs: [
+          {
+            id: 'line12',
+            lineName: 'Línea 1-2',
+            orderName: 'SORTEO DOBLE',
+            color: 'GREEN',
+            symbol: 'S2',
+            unit: 'cajas',
+            mode: 2,
+            sheets: [
+              createSheet('Tamaño +3 (Chico)', '50,000', '0', -1, 800, 12, 0, 0, []),
+              createSheet('Tamaño +6 (Grande)', '50,000', '0', -1, 600, 12, 0, 0, []),
+              createSheet('Tamaño 3 (Extra)', '', '', -1, 500, 12, 0, 0, [])
+            ]
+          },
+          {
+            id: 'line3',
+            lineName: 'Línea 3',
+            orderName: 'RP113ISELI',
+            color: 'BLUE',
+            symbol: '4',
+            unit: 'bolsas',
+            mode: 1,
+            sheets: [
+              createSheet('Hoja Principal', '99,940.50', '59.50', -1, 500, 12, 0, 0, []),
+              createSheet('Tamaño 2', '', '', -1, 500, 12, 0, 0, []),
+              createSheet('Tamaño 3', '', '', -1, 500, 12, 0, 0, [])
+            ]
+          },
+          {
+            id: 'line4',
+            lineName: 'Línea 4',
+            orderName: 'RR2626-355TWEST',
+            color: 'ORANGE',
+            symbol: 'V',
+            unit: 'cajas',
+            mode: 1,
+            sheets: [
+              createSheet('Hoja Principal', '420,974.37', '0', -1, 210, 30, 43, 18, []),
+              createSheet('Tamaño 2', '', '', -1, 210, 30, 0, 0, []),
+              createSheet('Tamaño 3', '', '', -1, 210, 30, 0, 0, [])
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = buildDefaultState();
+    let lastDeletedPartial = null;
+    let partialModalSheetIdx = 0;
+
+    function getTab() {
+      return state.tabs.find(t => t.id === state.activeTabId) || state.tabs[0];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error guardando estado:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tabs) && parsed.tabs.length === 3) {
+            parsed.tabs.forEach(t => {
+              if (!Array.isArray(t.sheets)) return;
+              while (t.sheets.length < 3) {
+                t.sheets.push(createSheet(`Tamaño ${t.sheets.length + 1}`, '', '', -1, 500, 12, 0, 0, []));
+              }
+              t.sheets.forEach(s => {
+                if (!Array.isArray(s.partialPallets)) s.partialPallets = [];
+                if (s.netSign !== 1 && s.netSign !== -1) s.netSign = -1;
+              });
+            });
+            if (typeof parsed.configOpen !== 'boolean') parsed.configOpen = true;
+            if (!Array.isArray(parsed.history)) parsed.history = [];
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Error cargando estado:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. CÁLCULOS EXACTOS (FÓRMULA EXCEL + PALETAS COMPLETAS, PARCIALES Y ABIERTAS)
+    // =========================================================================
+    function computeTabMetrics(tab) {
+      const activeSheets = tab.sheets.slice(0, tab.mode);
+      let meta100 = 0;
+      let packedTrees = 0;
+      let totalFullClosed = 0;
+      let totalPartialClosed = 0;
+
+      const sheetStats = activeSheets.map(s => {
+        const q = parseCleanNumber(s.qnty);
+        const netAbs = Math.abs(parseCleanNumber(s.net));
+        const signedNet = (s.netSign === 1 ? 1 : -1) * netAbs;
+        const sheetMeta = Math.max(0, round2(q - signedNet));
+
+        const tPerU = Math.max(1, parseInt(parseCleanNumber(s.treesPerUnit), 10) || 1);
+        const uPerP = Math.max(1, parseInt(parseCleanNumber(s.unitsPerPallet), 10) || 1);
+        const tPerP = tPerU * uPerP;
+
+        const closed = Math.max(0, parseInt(parseCleanNumber(s.closed), 10) || 0);
+        const open = Math.max(0, parseInt(parseCleanNumber(s.open), 10) || 0);
+        const partialPallets = Array.isArray(s.partialPallets) ? s.partialPallets : [];
+        const partialUnits = partialPallets.reduce((sum, p) => sum + Math.max(0, parseInt(p.units, 10) || 0), 0);
+
+        const totalUnits = closed * uPerP + partialUnits + open;
+        const trees = totalUnits * tPerU;
+
+        meta100 = round2(meta100 + sheetMeta);
+        packedTrees += trees;
+        totalFullClosed += closed;
+        totalPartialClosed += partialPallets.length;
+
+        return {
+          ...s, q, netAbs, signedNet, sheetMeta,
+          tPerU, uPerP, tPerP, closed, open,
+          partialPallets, partialUnits, totalUnits, trees
+        };
+      });
+
+      const meta110 = round2(meta100 * 1.10);
+      const pct = meta100 > 0 ? (packedTrees / meta100) * 100 : 0;
+      const remTrees100 = Math.max(0, round2(meta100 - packedTrees));
+      const remTrees110 = Math.max(0, round2(meta110 - packedTrees));
+      const excess110 = Math.max(0, round2(packedTrees - meta110));
+
+      return {
+        sheetStats, meta100, meta110, packedTrees, pct,
+        remTrees100, remTrees110, excess110,
+        totalFullClosed, totalPartialClosed
+      };
+    }
+
+    // =========================================================================
+    // 4. NOTIFICACIONES TOAST
+    // =========================================================================
+    function showToast(msg, allowUndo = false) {
+      const el = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMsg');
+      const undoBtn = document.getElementById('toastUndoBtn');
+      msgEl.textContent = msg;
+      undoBtn.classList.toggle('hidden', !allowUndo);
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        undoBtn.classList.add('hidden');
+      }, allowUndo ? 4500 : 2200);
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO COMPLETO Y ACTUALIZACIONES EN VIVO (SIN PERDER FOCO)
+    // =========================================================================
+    function renderAll() {
+      const tab = getTab();
+      const m = computeTabMetrics(tab);
+
+      renderLineTabs();
+      renderHistoryBadge();
+      renderOrderControls(tab);
+      renderLeaderCard(tab, m);
+      renderCounters(tab, m);
+      renderSheetsConfig(tab, m);
+      applyConfigCollapseState(tab, m);
+    }
+
+    function renderHistoryBadge() {
+      const badge = document.getElementById('historyCountBadge');
+      if (!badge) return;
+      const count = Array.isArray(state.history) ? state.history.length : 0;
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.classList.toggle('hidden', count === 0);
+    }
+
+    function renderLineTabs() {
+      const bar = document.getElementById('lineTabsBar');
+      bar.innerHTML = state.tabs.map(t => {
+        const active = t.id === state.activeTabId;
+        const cStyle = COLOR_STYLES[t.color] || COLOR_STYLES.ORANGE;
+        const orderPreview = (t.orderName || 'Sin orden').trim();
+        const modeTag = t.mode > 1 ? ` · S${t.mode}` : '';
+        return `
+          <button type="button" onclick="switchTab('${t.id}')"
+            class="rounded-2xl px-2 py-2 text-left transition border active:scale-[0.98] ${
+              active
+                ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
+                : 'bg-white text-gray-800 border-gray-200/90'
+            }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-black truncate">${escapeHtml(t.lineName)}${modeTag}</span>
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${cStyle.dot}"></span>
+            </div>
+            <div class="text-[10px] font-bold truncate mt-0.5 ${active ? 'text-gray-300' : 'text-gray-400'}">
+              ${escapeHtml(orderPreview)}
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function renderOrderControls(tab) {
+      document.getElementById('orderNameInput').value = tab.orderName || '';
+      document.getElementById('orderColorSelect').value = tab.color || 'ORANGE';
+      document.getElementById('orderSymbolInput').value = tab.symbol || '';
+
+      [1, 2, 3].forEach(modeVal => {
+        const btn = document.getElementById(`modeBtn-${modeVal}`);
+        const isActive = tab.mode === modeVal;
+        btn.className = `py-2 rounded-lg text-[11px] font-extrabold transition ${
+          isActive ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500'
+        }`;
+      });
+
+      ['cajas', 'bolsas'].forEach(u => {
+        const btn = document.getElementById(`unitBtn-${u}`);
+        const isActive = tab.unit === u;
+        btn.className = `px-2.5 py-2 rounded-lg text-[11px] font-extrabold transition ${
+          isActive ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500'
+        }`;
+      });
+    }
+
+    function renderLeaderCard(tab, m) {
+      const cStyle = COLOR_STYLES[tab.color] || COLOR_STYLES.ORANGE;
+      document.getElementById('activeOrderBadge').textContent = (tab.orderName || tab.lineName).trim();
+
+      const pill = document.getElementById('activeColorPill');
+      pill.textContent = tab.symbol ? `${tab.color} · ${tab.symbol}` : tab.color;
+      pill.className = `px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide border ${cStyle.pill}`;
+
+      document.getElementById('pctBig').textContent = `${fmt(m.pct, 1)}%`;
+      document.getElementById('treesPackedSmall').textContent = `${fmt(m.packedTrees)} árb.`;
+      document.getElementById('meta100Val').textContent = fmtAuto(m.meta100);
+      document.getElementById('meta110Val').textContent = fmtAuto(m.meta110);
+
+      // Total de paletas que exige la meta completa (100% y 110%)
+      const m100PEl = document.getElementById('meta100Pallets');
+      const m110PEl = document.getElementById('meta110Pallets');
+      if (m.meta100 <= 0) {
+        m100PEl.textContent = 'Sin meta';
+        m110PEl.textContent = 'Sin meta';
+      } else if (tab.mode === 1) {
+        const s0 = m.sheetStats[0];
+        const totU100 = Math.ceil(m.meta100 / s0.tPerU);
+        const totU110 = Math.floor(m.meta110 / s0.tPerU);
+        m100PEl.textContent = `Total: ${formatPalletsUnitsLong(totU100, s0.uPerP, tab.unit)}`;
+        m110PEl.textContent = `Total: ${formatPalletsUnitsLong(totU110, s0.uPerP, tab.unit)}`;
+      } else {
+        const p100List = m.sheetStats.map(s => m.meta100 / s.tPerP);
+        const p110List = m.sheetStats.map(s => m.meta110 / s.tPerP);
+        const min100 = Math.min(...p100List);
+        const max100 = Math.max(...p100List);
+        const min110 = Math.min(...p110List);
+        const max110 = Math.max(...p110List);
+        m100PEl.textContent = Math.abs(max100 - min100) > 0.05
+          ? `Total: ${fmt(min100, 1)} a ${fmt(max100, 1)} paletas`
+          : `Total: ${fmt(min100, 1)} paletas`;
+        m110PEl.textContent = Math.abs(max110 - min110) > 0.05
+          ? `Total: ${fmt(min110, 1)} a ${fmt(max110, 1)} paletas`
+          : `Total: ${fmt(min110, 1)} paletas`;
+      }
+
+      // Barra y Semáforo
+      const bar = document.getElementById('progressBar');
+      const statusEl = document.getElementById('statusSubtitle');
+      const visualPct = m.meta100 > 0 ? Math.min(100, (m.pct / 115) * 100) : 0;
+      bar.style.width = `${visualPct}%`;
+
+      bar.classList.remove('bg-blue-600', 'bg-emerald-500', 'bg-red-600', 'bg-gray-400');
+      if (m.meta100 <= 0) {
+        bar.classList.add('bg-gray-400');
+        statusEl.textContent = 'Ingresa QNTY abajo para calcular metas';
+        statusEl.className = 'text-xs font-bold mt-1 text-gray-500';
+      } else if (m.packedTrees > m.meta110) {
+        bar.classList.add('bg-red-600');
+        statusEl.textContent = `🚨 PASADO DEL 110% (+${fmt(Math.ceil(m.excess110))} árboles)`;
+        statusEl.className = 'text-xs font-black mt-1 text-red-600';
+      } else if (m.packedTrees >= m.meta100) {
+        bar.classList.add('bg-emerald-500');
+        statusEl.textContent = '✅ ZONA SEGURA (100%–110%) — Ya puedes parar';
+        statusEl.className = 'text-xs font-black mt-1 text-emerald-700';
+      } else {
+        bar.classList.add('bg-blue-600');
+        statusEl.textContent = '🔵 En progreso — aún falta para llegar al 100%';
+        statusEl.className = 'text-xs font-extrabold mt-1 text-blue-700';
+      }
+
+      // Respuesta directa para líderes
+      const area = document.getElementById('leaderAnswerArea');
+      if (m.meta100 <= 0) {
+        area.innerHTML = '';
+        return;
+      }
+
+      const closedSummaryLine = m.totalPartialClosed > 0
+        ? `<div class="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 flex items-center justify-between tabular">
+            <span>Paletas cerradas:</span>
+            <span class="font-black text-gray-900">${m.totalFullClosed} completas + ${m.totalPartialClosed} ${m.totalPartialClosed === 1 ? 'parcial' : 'parciales'}</span>
+          </div>`
+        : '';
+
+      if (tab.mode === 1) {
+        const s = m.sheetStats[0];
+        const unitsRem100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
+        const unitsRem110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+        const unitsOver110 = m.excess110 > 0 ? Math.ceil(m.excess110 / s.tPerU) : 0;
+        const decPallets100 = unitsRem100 / s.uPerP;
+        const decPallets110 = unitsRem110 / s.uPerP;
+
+        area.innerHTML = `
+          ${closedSummaryLine}
+          <div class="grid grid-cols-2 gap-2 tabular">
+            <div class="rounded-2xl p-3 border ${unitsRem100 === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200'}">
+              <div class="text-[10px] font-extrabold uppercase ${unitsRem100 === 0 ? 'text-emerald-700' : 'text-blue-700'}">Paletas p/ llegar al 100%</div>
+              <div class="text-base font-black text-gray-900 mt-0.5 leading-tight">
+                ${unitsRem100 === 0 ? '¡Meta lista! ✓' : formatPalletsUnitsLong(unitsRem100, s.uPerP, tab.unit)}
+              </div>
+              <div class="text-[11px] font-bold text-gray-500 mt-1 leading-tight">
+                ${unitsRem100 === 0
+                  ? 'Ya cumpliste el 100%'
+                  : `${fmt(decPallets100, 2)} paletas · ${fmt(unitsRem100)} ${getUnitWord(tab.unit, unitsRem100)}`}
+              </div>
+            </div>
+            <div class="rounded-2xl p-3 border ${m.excess110 > 0 ? 'bg-red-50 border-red-300' : 'bg-amber-50/80 border-amber-200'}">
+              <div class="text-[10px] font-extrabold uppercase ${m.excess110 > 0 ? 'text-red-700' : 'text-amber-800'}">
+                ${m.excess110 > 0 ? 'Excedido del 110%' : 'Paletas hasta 110%'}
+              </div>
+              <div class="text-base font-black ${m.excess110 > 0 ? 'text-red-700' : 'text-gray-900'} mt-0.5 leading-tight">
+                ${m.excess110 > 0
+                  ? `+${formatPalletsUnitsLong(unitsOver110, s.uPerP, tab.unit)}`
+                  : (unitsRem110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(unitsRem110, s.uPerP, tab.unit))}
+              </div>
+              <div class="text-[11px] font-bold text-gray-500 mt-1 leading-tight">
+                ${m.excess110 > 0
+                  ? `+${fmt(Math.ceil(m.excess110))} árb. extra`
+                  : `${fmt(decPallets110, 2)} paletas · ${fmt(unitsRem110)} ${getUnitWord(tab.unit, unitsRem110)} máx.`}
+              </div>
+            </div>
+          </div>`;
+      } else {
+        // MODO SORTEO (2 o 3 tamaños): muestra rango estimado en paletas + desglose completo por tamaño
+        const remP100List = m.sheetStats.map(s => m.remTrees100 / s.tPerP);
+        const remP110List = m.sheetStats.map(s => m.remTrees110 / s.tPerP);
+        const minRem100 = Math.min(...remP100List);
+        const maxRem100 = Math.max(...remP100List);
+        const minRem110 = Math.min(...remP110List);
+        const maxRem110 = Math.max(...remP110List);
+
+        const rangeText100 = m.remTrees100 === 0
+          ? '¡Meta lista! ✓'
+          : (Math.abs(maxRem100 - minRem100) > 0.05
+              ? `${fmt(minRem100, 1)} a ${fmt(maxRem100, 1)} paletas`
+              : `${fmt(minRem100, 1)} paletas`);
+
+        const rangeText110 = m.excess110 > 0
+          ? `+${fmt(Math.ceil(m.excess110))} árb.`
+          : (m.remTrees110 === 0
+              ? 'Tope exacto'
+              : (Math.abs(maxRem110 - minRem110) > 0.05
+                  ? `${fmt(minRem110, 1)} a ${fmt(maxRem110, 1)} paletas`
+                  : `${fmt(minRem110, 1)} paletas`));
+
+        const breakdownRows = m.sheetStats.map(s => {
+          const u100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
+          const u110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+          return `
+            <div class="py-2 border-t border-gray-200/70 space-y-1 tabular">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="font-extrabold text-gray-900 truncate">${escapeHtml(s.name)}</span>
+                <span class="text-[10px] font-bold text-gray-400 shrink-0">${fmt(s.tPerU)}/${getUnitWord(tab.unit, 1)} · ${fmt(s.tPerP)}/paleta</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="rounded-lg bg-white border border-blue-100 px-2 py-1">
+                  <span class="text-[9px] font-extrabold uppercase text-blue-600 block">Para 100%</span>
+                  <span class="font-black text-gray-900">${u100 === 0 ? '¡Listo! ✓' : formatPalletsUnitsLong(u100, s.uPerP, tab.unit)}</span>
+                </div>
+                <div class="rounded-lg bg-white border ${m.excess110 > 0 ? 'border-red-200' : 'border-amber-100'} px-2 py-1">
+                  <span class="text-[9px] font-extrabold uppercase ${m.excess110 > 0 ? 'text-red-600' : 'text-amber-700'} block">Hasta 110%</span>
+                  <span class="font-black ${m.excess110 > 0 ? 'text-red-600' : 'text-gray-900'}">${m.excess110 > 0 ? 'PASADO' : (u110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit))}</span>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        area.innerHTML = `
+          ${closedSummaryLine}
+          <div class="grid grid-cols-2 gap-2 tabular">
+            <div class="rounded-2xl p-2.5 border ${m.remTrees100 === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200'}">
+              <div class="text-[10px] font-extrabold uppercase ${m.remTrees100 === 0 ? 'text-emerald-700' : 'text-blue-700'}">Paletas p/ 100%</div>
+              <div class="text-base font-black text-gray-900 mt-0.5 leading-tight">${rangeText100}</div>
+              <div class="text-[11px] font-bold text-gray-500 mt-0.5">${m.remTrees100 === 0 ? 'Meta alcanzada' : `${fmt(Math.ceil(m.remTrees100))} árb.`}</div>
+            </div>
+            <div class="rounded-2xl p-2.5 border ${m.excess110 > 0 ? 'bg-red-50 border-red-300' : 'bg-amber-50/80 border-amber-200'}">
+              <div class="text-[10px] font-extrabold uppercase ${m.excess110 > 0 ? 'text-red-700' : 'text-amber-800'}">
+                ${m.excess110 > 0 ? 'Excedido 110%' : 'Paletas hasta 110%'}
+              </div>
+              <div class="text-base font-black ${m.excess110 > 0 ? 'text-red-700' : 'text-gray-900'} mt-0.5 leading-tight">${rangeText110}</div>
+              <div class="text-[11px] font-bold text-gray-500 mt-0.5">${m.excess110 > 0 ? 'Sobre el límite' : `${fmt(Math.floor(m.remTrees110))} árb. máx.`}</div>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-gray-50 border border-gray-200/80 px-3 py-2">
+            <div class="text-[10px] font-extrabold uppercase text-gray-500 pb-1">
+              Paletas faltantes si completan con cada tamaño
+            </div>
+            ${breakdownRows}
+          </div>`;
+      }
+    }
+
+    function getCounterRemHtml(tab, m, s) {
+      if (m.meta100 <= 0) return '';
+      const u100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
+      const u110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+      const label100 = u100 === 0 ? '¡Listo! ✓' : formatPalletsUnitsLong(u100, s.uPerP, tab.unit);
+      const label110 = m.excess110 > 0
+        ? '🚨 Pasado'
+        : (u110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit));
+
+      return `
+        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-gray-100 text-[11px] tabular">
+          <div class="rounded-xl px-2.5 py-1.5 ${u100 === 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50/70 text-blue-900'}">
+            <span class="block text-[9px] font-extrabold uppercase opacity-75">Faltan p/ 100%</span>
+            <span class="font-black">${label100}</span>
+          </div>
+          <div class="rounded-xl px-2.5 py-1.5 ${m.excess110 > 0 ? 'bg-red-50 text-red-700' : 'bg-amber-50/80 text-amber-950'}">
+            <span class="block text-[9px] font-extrabold uppercase opacity-75">Faltan p/ 110%</span>
+            <span class="font-black">${label110}</span>
+          </div>
+        </div>`;
+    }
+
+    function getSheetPalletsPreviewHtml(s, unit) {
+      if (s.sheetMeta <= 0) {
+        return `<span class="text-gray-400">Ingresa QNTY para ver total de paletas de esta hoja</span>`;
+      }
+      const u100 = Math.ceil(s.sheetMeta / s.tPerU);
+      const u110 = Math.floor(round2(s.sheetMeta * 1.10) / s.tPerU);
+      return `
+        <span>100%: <b class="text-gray-900">${formatPalletsUnitsLong(u100, s.uPerP, unit)}</b> (${fmt(u100)} ${getUnitWord(unit, u100)})</span>
+        <span>110%: <b class="text-amber-800">${formatPalletsUnitsLong(u110, s.uPerP, unit)}</b></span>`;
+    }
+
+    function getOpenHelperText(open, uPerP, unit) {
+      const unitPlural = getUnitWord(unit, 2);
+      if (open === 0) return `Sin ${unitPlural} abiertas en piso`;
+      if (open < uPerP) {
+        const diff = uPerP - open;
+        return `Faltan ${diff} ${getUnitWord(unit, diff)} para paleta llena`;
+      }
+      const full = Math.floor(open / uPerP);
+      const rem = open % uPerP;
+      return `Equivale a ${full} ${full === 1 ? 'paleta llena' : 'paletas llenas'}${rem > 0 ? ` + ${rem} ${getUnitWord(unit, rem)}` : ''}`;
+    }
+
+    function getCloseBtnProps(open, uPerP, unit) {
+      const unitPlural = getUnitWord(unit, 2);
+      if (open >= uPerP) {
+        return {
+          disabled: false,
+          label: `✓ Cerrar 1 paleta completa (−${uPerP} ${unitPlural} → +1 paleta)`,
+          cls: 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 active:scale-[0.98]'
+        };
+      }
+      if (open > 0) {
+        return {
+          disabled: false,
+          label: `⚡ Cerrar paleta parcial (${open} ${getUnitWord(unit, open)})`,
+          cls: 'bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 active:scale-[0.98]'
+        };
+      }
+      return {
+        disabled: true,
+        label: `Cerrar paleta (sin ${unitPlural} abiertas)`,
+        cls: 'bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed'
+      };
+    }
+
+    function renderCounters(tab, m) {
+      const container = document.getElementById('countersContainer');
+      const stepSmall = tab.unit === 'bolsas' ? 2 : 6;
+      const stepBig = tab.unit === 'bolsas' ? 6 : 12;
+
+      container.innerHTML = m.sheetStats.map((s, idx) => {
+        const openHelper = getOpenHelperText(s.open, s.uPerP, tab.unit);
+        const btnProps = getCloseBtnProps(s.open, s.uPerP, tab.unit);
+
+        const partialChipsHtml = s.partialPallets.length > 0
+          ? `<div class="pt-2 border-t border-gray-100 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-amber-800 uppercase tracking-wide">Paletas parciales cerradas (${s.partialPallets.length})</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${s.partialPallets.map((p, pIdx) => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-extrabold text-amber-950 tabular">
+                    <span>Parcial #${pIdx + 1}: ${p.units} ${getUnitWord(tab.unit, p.units)} (${fmt(p.units * s.tPerU)} árb.)</span>
+                    <button type="button" onclick="removePartialPallet(${idx}, '${escapeHtml(p.id)}')" aria-label="Eliminar parcial"
+                      class="w-5 h-5 rounded-full bg-amber-200/80 hover:bg-red-500 hover:text-white text-amber-900 flex items-center justify-center text-[11px] font-black transition">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+            </div>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-3xl shadow-sm border border-gray-200/90 p-3.5 space-y-3">
+            <!-- Encabezado del contador -->
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100">
+              <div class="min-w-0">
+                <div id="counterTitle-${idx}" class="text-sm font-black text-gray-900 truncate">${tab.mode > 1 ? escapeHtml(s.name) : 'Conteo en Piso'}</div>
+                <div id="counterSub-${idx}" class="text-[11px] font-bold text-gray-400 tabular">${s.uPerP} × ${fmt(s.tPerU)} = ${fmt(s.tPerP)} / paleta</div>
+              </div>
+              <div class="text-right tabular shrink-0">
+                <div id="counterTrees-${idx}" class="text-base font-black text-emerald-700">${fmt(s.trees)}</div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase">árboles</div>
+              </div>
+            </div>
+
+            <!-- Bloque A: Paletas cerradas -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-gray-600">🟩 Paletas cerradas (tarjetas verdes)</span>
+                <button type="button" onclick="openPartialModal(${idx})"
+                  class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-extrabold active:scale-95 transition">
+                  + Parcial
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-2 items-center">
+                <button type="button" onclick="stepCounter(${idx}, 'closed', -1)"
+                  class="h-12 rounded-xl bg-gray-100 text-gray-800 text-xl font-black active:scale-95 transition">−1</button>
+                <input id="closedInput-${idx}" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
+                  value="${formatLiveNumeric(s.closed, false) || '0'}"
+                  oninput="handleNumericInput(this, ${idx}, 'closed', false)"
+                  class="h-12 w-full text-center rounded-xl bg-emerald-50 border border-emerald-200 text-xl font-black text-emerald-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" onclick="stepCounter(${idx}, 'closed', 1)"
+                  class="h-12 rounded-xl bg-emerald-600 text-white text-xl font-black shadow-sm active:scale-95 transition">+1</button>
+              </div>
+            </div>
+
+            <!-- Chips de paletas parciales -->
+            ${partialChipsHtml}
+
+            <!-- Bloque B: Cajas / Bolsas abiertas en piso -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-gray-600">📦 ${tab.unit === 'bolsas' ? 'Bolsas' : 'Cajas'} abiertas</span>
+                <span id="counterOpenHelper-${idx}" class="text-[11px] font-bold text-blue-700 text-right">${openHelper}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="openInput-${idx}" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
+                  value="${formatLiveNumeric(s.open, false) || '0'}"
+                  oninput="handleNumericInput(this, ${idx}, 'open', false)"
+                  class="w-20 h-12 text-center rounded-xl bg-blue-50 border border-blue-200 text-lg font-black text-blue-900 tabular shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <div class="flex-1 grid grid-cols-4 gap-1.5">
+                  <button type="button" onclick="stepCounter(${idx}, 'open', -1)" class="h-12 rounded-xl bg-gray-100 text-gray-800 text-sm font-black active:scale-95 transition">−1</button>
+                  <button type="button" onclick="stepCounter(${idx}, 'open', 1)" class="h-12 rounded-xl bg-blue-100 text-blue-900 text-sm font-black active:scale-95 transition">+1</button>
+                  <button type="button" onclick="stepCounter(${idx}, 'open', ${stepSmall})" class="h-12 rounded-xl bg-blue-100 text-blue-900 text-sm font-black active:scale-95 transition">+${stepSmall}</button>
+                  <button type="button" onclick="stepCounter(${idx}, 'open', ${stepBig})" class="h-12 rounded-xl bg-blue-600 text-white text-sm font-black active:scale-95 transition">+${stepBig}</button>
+                </div>
+              </div>
+
+              <!-- Botón inteligente para cerrar paleta completa o parcial -->
+              <button id="closeBtn-${idx}" type="button" onclick="smartClosePallet(${idx})" ${btnProps.disabled ? 'disabled' : ''}
+                class="w-full py-3 px-3 rounded-xl text-xs font-black transition ${btnProps.cls}">
+                ${btnProps.label}
+              </button>
+            </div>
+
+            <!-- Resumen rápido de paletas faltantes en esta tarjeta -->
+            <div id="counterRemBar-${idx}">${getCounterRemHtml(tab, m, s)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSheetsConfig(tab, m) {
+      const container = document.getElementById('sheetsConfigContainer');
+      const unitPlural = getUnitWord(tab.unit, 2);
+      const unitSing = getUnitWord(tab.unit, 1);
+
+      container.innerHTML = m.sheetStats.map((s, idx) => {
+        const isNeg = s.netSign !== 1;
+        const signSymbol = isNeg ? '−' : '+';
+        const formulaText = `${fmtAuto(s.q)} − (${signSymbol}${fmtAuto(s.netAbs)}) = ${fmtAuto(s.sheetMeta)}`;
+
+        return `
+          <div class="rounded-2xl bg-gray-50 border border-gray-200/90 p-3 space-y-2.5">
+            ${tab.mode > 1 ? `
+              <div>
+                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Etiqueta de Tamaño #${idx + 1}</label>
+                <input type="text" value="${escapeHtml(s.name)}" autocomplete="off" spellcheck="false"
+                  oninput="updateSheetName(${idx}, this.value)"
+                  class="w-full h-10 rounded-xl bg-white border border-gray-200 px-3 text-xs font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>` : ''}
+
+            <!-- QNTY y Net Available con botones separados - / + -->
+            <div class="grid grid-cols-1 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">QNTY (de la hoja)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"
+                  placeholder="Ej. 99,940.50"
+                  value="${formatLiveNumeric(s.qnty, true)}"
+                  oninput="handleNumericInput(this, ${idx}, 'qnty', true)"
+                  class="w-full h-11 rounded-xl bg-white border border-gray-200 px-3 text-base font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[10px] font-extrabold uppercase text-gray-500">Net Available (elige − o +)</label>
+                  <span id="netSignLabel-${idx}" class="text-[10px] font-black ${isNeg ? 'text-red-600' : 'text-blue-600'}">
+                    ${isNeg ? 'Negativo (−) suma a meta' : 'Positivo (+) resta a meta'}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="netNegBtn-${idx}" type="button" onclick="setNetSign(${idx}, -1)"
+                    class="w-12 h-11 rounded-xl text-xl font-black transition shrink-0 active:scale-95 ${
+                      isNeg
+                        ? 'bg-red-600 text-white shadow-sm ring-2 ring-red-300'
+                        : 'bg-white border border-gray-300 text-gray-500'
+                    }">−</button>
+                  <button id="netPosBtn-${idx}" type="button" onclick="setNetSign(${idx}, 1)"
+                    class="w-12 h-11 rounded-xl text-xl font-black transition shrink-0 active:scale-95 ${
+                      !isNeg
+                        ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-300'
+                        : 'bg-white border border-gray-300 text-gray-500'
+                    }">+</button>
+                  <input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"
+                    placeholder="Ej. 59.50"
+                    value="${formatLiveNumeric(s.net, true)}"
+                    oninput="handleNumericInput(this, ${idx}, 'net', true)"
+                    class="flex-1 min-w-0 h-11 rounded-xl bg-white border border-gray-200 px-3 text-base font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Vista previa de fórmula -->
+            <div id="formulaPreview-${idx}" class="rounded-xl bg-white border border-gray-200 px-2.5 py-1.5 text-[11px] font-bold text-gray-600 flex items-center justify-between tabular">
+              <span>Meta 100% hoja:</span>
+              <span class="font-black text-gray-900">${formulaText}</span>
+            </div>
+            <div id="sheetPalletsPreview-${idx}" class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-1 tabular">
+              ${getSheetPalletsPreviewHtml(s, tab.unit)}
+            </div>
+
+            <!-- Empaque: Pinos por caja/bolsa y Cajas/bolsas por paleta -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Pinos / ${unitSing}</label>
+                <input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
+                  value="${formatLiveNumeric(s.treesPerUnit, false)}"
+                  oninput="handleNumericInput(this, ${idx}, 'treesPerUnit', false)"
+                  class="w-full h-11 rounded-xl bg-white border border-gray-200 px-3 text-sm font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">${unitPlural} / paleta</label>
+                <input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
+                  value="${formatLiveNumeric(s.unitsPerPallet, false)}"
+                  oninput="handleNumericInput(this, ${idx}, 'unitsPerPallet', false)"
+                  class="w-full h-11 rounded-xl bg-white border border-gray-200 px-3 text-sm font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function applyConfigCollapseState(tab, m) {
+      const box = document.getElementById('sheetsConfigContainer');
+      const chev = document.getElementById('configChevron');
+      const sub = document.getElementById('configSummarySubtitle');
+
+      box.classList.toggle('hidden', !state.configOpen);
+      chev.textContent = state.configOpen ? 'Ocultar ▲' : 'Editar ▼';
+
+      if (tab.mode === 1) {
+        const s = m.sheetStats[0];
+        sub.textContent = `Meta 100%: ${fmtAuto(m.meta100)} · ${s.uPerP} × ${fmt(s.tPerU)} = ${fmt(s.tPerP)}/paleta`;
+      } else {
+        sub.textContent = `Meta combinada (${tab.mode} hojas): ${fmtAuto(m.meta100)} árb.`;
+      }
+    }
+
+    // Actualiza totales y textos dinámicos mientras escribes SIN reconstruir inputs (mantiene el teclado del iPhone abierto)
+    function updateDynamicDisplays() {
+      const tab = getTab();
+      const m = computeTabMetrics(tab);
+
+      renderLineTabs();
+      renderLeaderCard(tab, m);
+      applyConfigCollapseState(tab, m);
+
+      m.sheetStats.forEach((s, idx) => {
+        const cSub = document.getElementById(`counterSub-${idx}`);
+        if (cSub) cSub.textContent = `${s.uPerP} × ${fmt(s.tPerU)} = ${fmt(s.tPerP)} / paleta`;
+
+        const cTrees = document.getElementById(`counterTrees-${idx}`);
+        if (cTrees) cTrees.textContent = fmt(s.trees);
+
+        const cTitle = document.getElementById(`counterTitle-${idx}`);
+        if (cTitle && tab.mode > 1) cTitle.textContent = s.name;
+
+        const cHelper = document.getElementById(`counterOpenHelper-${idx}`);
+        if (cHelper) cHelper.textContent = getOpenHelperText(s.open, s.uPerP, tab.unit);
+
+        const cBtn = document.getElementById(`closeBtn-${idx}`);
+        if (cBtn) {
+          const btnProps = getCloseBtnProps(s.open, s.uPerP, tab.unit);
+          cBtn.disabled = btnProps.disabled;
+          cBtn.textContent = btnProps.label;
+          cBtn.className = `w-full py-3 px-3 rounded-xl text-xs font-black transition ${btnProps.cls}`;
+        }
+
+        const fPrev = document.getElementById(`formulaPreview-${idx}`);
+        if (fPrev) {
+          const signSymbol = s.netSign === 1 ? '+' : '−';
+          fPrev.innerHTML = `<span>Meta 100% hoja:</span><span class="font-black text-gray-900">${fmtAuto(s.q)} − (${signSymbol}${fmtAuto(s.netAbs)}) = ${fmtAuto(s.sheetMeta)}</span>`;
+        }
+
+        const cRem = document.getElementById(`counterRemBar-${idx}`);
+        if (cRem) cRem.innerHTML = getCounterRemHtml(tab, m, s);
+
+        const sPalPrev = document.getElementById(`sheetPalletsPreview-${idx}`);
+        if (sPalPrev) sPalPrev.innerHTML = getSheetPalletsPreviewHtml(s, tab.unit);
+      });
+    }
+
+    // =========================================================================
+    // 6. ACCIONES DE USUARIO
+    // =========================================================================
+    function switchTab(id) {
+      state.activeTabId = id;
+      saveState();
+      renderAll();
+    }
+
+    function updateOrderField(field, value) {
+      const tab = getTab();
+      tab[field] = value;
+      saveState();
+      updateDynamicDisplays();
+    }
+
+    function setMode(mode) {
+      const tab = getTab();
+      tab.mode = mode;
+      saveState();
+      renderAll();
+    }
+
+    function setUnit(unit) {
+      const tab = getTab();
+      tab.unit = unit;
+      saveState();
+      renderAll();
+    }
+
+    function toggleConfigSection() {
+      state.configOpen = !state.configOpen;
+      saveState();
+      const tab = getTab();
+      applyConfigCollapseState(tab, computeTabMetrics(tab));
+    }
+
+    function updateSheetName(idx, value) {
+      const tab = getTab();
+      tab.sheets[idx].name = value;
+      saveState();
+      updateDynamicDisplays();
+    }
+
+    function setNetSign(idx, sign) {
+      const tab = getTab();
+      tab.sheets[idx].netSign = sign;
+      saveState();
+      renderAll();
+    }
+
+    function handleNumericInput(el, idx, field, allowDecimal) {
+      const prevCursor = el.selectionStart || 0;
+      const beforeCursor = el.value.slice(0, prevCursor);
+      const meaningfulBefore = beforeCursor.replace(/,/g, '').length;
+
+      const formatted = formatLiveNumeric(el.value, allowDecimal);
+      el.value = formatted;
+
+      // Restaura cursor tomando en cuenta las comas insertadas
+      let newPos = 0;
+      let seen = 0;
+      while (newPos < formatted.length && seen < meaningfulBefore) {
+        if (formatted[newPos] !== ',') seen++;
+        newPos++;
+      }
+      try {
+        el.setSelectionRange(newPos, newPos);
+      } catch (e) {
+        // Algunos inputs no permiten setSelectionRange
+      }
+
+      const tab = getTab();
+      tab.sheets[idx][field] = formatted;
+      saveState();
+      updateDynamicDisplays();
+    }
+
+    function stepCounter(idx, field, delta) {
+      const tab = getTab();
+      const s = tab.sheets[idx];
+      const current = Math.max(0, parseInt(parseCleanNumber(s[field]), 10) || 0);
+      const next = Math.max(0, current + delta);
+      s[field] = String(next);
+      saveState();
+
+      const inputEl = document.getElementById(field === 'closed' ? `closedInput-${idx}` : `openInput-${idx}`);
+      if (inputEl) inputEl.value = formatLiveNumeric(next, false) || '0';
+      updateDynamicDisplays();
+    }
+
+    function smartClosePallet(idx) {
+      const tab = getTab();
+      const s = tab.sheets[idx];
+      const uPerP = Math.max(1, parseInt(parseCleanNumber(s.unitsPerPallet), 10) || 1);
+      const open = Math.max(0, parseInt(parseCleanNumber(s.open), 10) || 0);
+      const closed = Math.max(0, parseInt(parseCleanNumber(s.closed), 10) || 0);
+
+      if (open <= 0) {
+        showToast(`No hay ${getUnitWord(tab.unit, 2)} abiertas para cerrar`);
+        return;
+      }
+
+      if (open >= uPerP) {
+        s.open = String(open - uPerP);
+        s.closed = String(closed + 1);
+        saveState();
+        renderAll();
+        showToast(`Paleta completa #${s.closed} cerrada ✓`);
+      } else {
+        if (!Array.isArray(s.partialPallets)) s.partialPallets = [];
+        s.partialPallets.push({
+          id: 'pp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          units: open
+        });
+        s.open = '0';
+        saveState();
+        renderAll();
+        showToast(`Paleta parcial de ${open} ${getUnitWord(tab.unit, open)} cerrada ✓`);
+      }
+    }
+
+    function removePartialPallet(sheetIdx, partialId) {
+      const tab = getTab();
+      const s = tab.sheets[sheetIdx];
+      if (!Array.isArray(s.partialPallets)) return;
+      const pIndex = s.partialPallets.findIndex(p => p.id === partialId);
+      if (pIndex === -1) return;
+
+      const removed = s.partialPallets.splice(pIndex, 1)[0];
+      lastDeletedPartial = { tabId: tab.id, sheetIdx, item: removed, pIndex };
+      saveState();
+      renderAll();
+      showToast(`Parcial de ${removed.units} eliminada`, true);
+    }
+
+    function undoLastPartialDelete() {
+      if (!lastDeletedPartial) return;
+      const { tabId, sheetIdx, item, pIndex } = lastDeletedPartial;
+      const tab = state.tabs.find(t => t.id === tabId);
+      if (tab && tab.sheets[sheetIdx]) {
+        if (!Array.isArray(tab.sheets[sheetIdx].partialPallets)) tab.sheets[sheetIdx].partialPallets = [];
+        tab.sheets[sheetIdx].partialPallets.splice(pIndex, 0, item);
+        saveState();
+        renderAll();
+      }
+      lastDeletedPartial = null;
+      showToast('Paleta parcial restaurada ✓');
+    }
+
+    // Modales
+    function openPartialModal(sheetIdx) {
+      partialModalSheetIdx = sheetIdx;
+      const tab = getTab();
+      const unitPlural = getUnitWord(tab.unit, 2);
+      document.getElementById('partialModalSubtitle').textContent = `Registra una paleta parcial cerrada sin mover tus ${unitPlural} abiertas.`;
+      document.getElementById('partialModalLabel').textContent = `Cantidad de ${unitPlural}`;
+      const inp = document.getElementById('partialModalInput');
+      inp.value = '';
+      document.getElementById('partialModal').classList.remove('hidden');
+      setTimeout(() => inp.focus(), 100);
+    }
+
+    function closePartialModal() {
+      document.getElementById('partialModal').classList.add('hidden');
+    }
+
+    function confirmAddPartial() {
+      const val = parseInt(parseCleanNumber(document.getElementById('partialModalInput').value), 10);
+      if (!val || val <= 0) {
+        showToast('Ingresa una cantidad mayor a 0');
+        return;
+      }
+      const tab = getTab();
+      const s = tab.sheets[partialModalSheetIdx];
+      if (!Array.isArray(s.partialPallets)) s.partialPallets = [];
+      s.partialPallets.push({
+        id: 'pp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        units: val
+      });
+      saveState();
+      closePartialModal();
+      renderAll();
+      showToast(`Paleta parcial de ${val} agregada ✓`);
+    }
+
+    function openResetModal() {
+      const tab = getTab();
+      document.getElementById('resetModalMsg').textContent = `Se guardará una copia en el Historial y luego se limpiará "${tab.lineName}" (${tab.orderName || 'Sin orden'}). Las otras 2 líneas quedarán intactas.`;
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function confirmResetOrder() {
+      const tab = getTab();
+      const archived = archiveTabToHistory(tab, 'auto');
+      tab.orderName = '';
+      tab.symbol = '';
+      tab.sheets = [
+        createSheet(tab.mode > 1 ? 'Tamaño +3' : 'Hoja Principal', '', '', -1, 500, 12, 0, 0, []),
+        createSheet('Tamaño +6', '', '', -1, 500, 12, 0, 0, []),
+        createSheet('Tamaño 3', '', '', -1, 500, 12, 0, 0, [])
+      ];
+      state.configOpen = true;
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast(archived ? `${tab.lineName} guardada en Historial y limpiada ✓` : `${tab.lineName} lista para nueva orden ✓`);
+    }
+
+    // =========================================================================
+    // 6B. HISTORIAL DE ÓRDENES (RESPALDO AUTOMÁTICO, CONSULTA Y RESTAURACIÓN)
+    // =========================================================================
+    function hasTabData(tab) {
+      const m = computeTabMetrics(tab);
+      return Boolean((tab.orderName && tab.orderName.trim()) || m.meta100 > 0 || m.packedTrees > 0);
+    }
+
+    function formatDateTimeShort(isoStr) {
+      try {
+        const d = new Date(isoStr);
+        return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) +
+          ' · ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return isoStr || '';
+      }
+    }
+
+    // Devuelve YYYY-MM-DD en la zona horaria local para coincidir exacto con el selector de fecha
+    function toLocalDateKey(isoOrDate) {
+      try {
+        const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+        if (isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setHistoryDateFilter(mode) {
+      const inp = document.getElementById('historyDateInput');
+      if (!inp) return;
+      if (mode === 'clear') {
+        inp.value = '';
+      } else {
+        const d = new Date();
+        if (mode === 'yesterday') d.setDate(d.getDate() - 1);
+        inp.value = toLocalDateKey(d);
+      }
+      renderHistoryList();
+    }
+
+    function clearAllHistoryFilters() {
+      const searchEl = document.getElementById('historySearchInput');
+      const dateEl = document.getElementById('historyDateInput');
+      if (searchEl) searchEl.value = '';
+      if (dateEl) dateEl.value = '';
+      renderHistoryList();
+    }
+
+    function archiveTabToHistory(tab, source = 'auto') {
+      if (!tab || !hasTabData(tab)) return false;
+      const m = computeTabMetrics(tab);
+      const totalOpenUnits = m.sheetStats.reduce((sum, s) => sum + s.open, 0);
+
+      const snapshot = {
+        id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        savedAt: new Date().toISOString(),
+        source,
+        lineId: tab.id,
+        lineName: tab.lineName,
+        orderData: {
+          orderName: tab.orderName || '',
+          color: tab.color || 'ORANGE',
+          symbol: tab.symbol || '',
+          unit: tab.unit || 'cajas',
+          mode: tab.mode || 1,
+          sheets: JSON.parse(JSON.stringify(tab.sheets || []))
+        },
+        summary: {
+          meta100: m.meta100,
+          meta110: m.meta110,
+          packedTrees: m.packedTrees,
+          pct: m.pct,
+          totalFullClosed: m.totalFullClosed,
+          totalPartialClosed: m.totalPartialClosed,
+          totalOpenUnits,
+          sheetsBreakdown: m.sheetStats.map(s => ({
+            name: s.name,
+            closed: s.closed,
+            partials: s.partialPallets.length,
+            open: s.open,
+            trees: s.trees
+          }))
+        }
+      };
+
+      if (!Array.isArray(state.history)) state.history = [];
+      state.history.unshift(snapshot);
+      if (state.history.length > 50) state.history = state.history.slice(0, 50);
+      saveState();
+      return true;
+    }
+
+    function saveCurrentToHistory() {
+      const tab = getTab();
+      const ok = archiveTabToHistory(tab, 'manual');
+      if (!ok) {
+        showToast('No hay datos en esta línea para guardar');
+        return;
+      }
+      renderHistoryBadge();
+      renderHistoryList();
+      showToast('Orden guardada en el Historial ✓');
+    }
+
+    function openHistoryModal() {
+      const tab = getTab();
+      const btnLbl = document.getElementById('saveCurrentHistoryBtnLabel');
+      if (btnLbl) {
+        btnLbl.textContent = `Guardar "${tab.orderName || tab.lineName}" en el Historial`;
+      }
+      const searchEl = document.getElementById('historySearchInput');
+      if (searchEl) searchEl.value = '';
+      const dateEl = document.getElementById('historyDateInput');
+      if (dateEl) dateEl.value = '';
+      renderHistoryList();
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyListContainer');
+      const query = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+      const dateFilter = (document.getElementById('historyDateInput')?.value || '').trim();
+
+      // Actualiza estado visual de los botones rápidos de fecha
+      const todayKey = toLocalDateKey(new Date());
+      const yestDate = new Date();
+      yestDate.setDate(yestDate.getDate() - 1);
+      const yesterdayKey = toLocalDateKey(yestDate);
+
+      const todayBtn = document.getElementById('historyDateTodayBtn');
+      const yesterdayBtn = document.getElementById('historyDateYesterdayBtn');
+      const clearBtn = document.getElementById('historyDateClearBtn');
+
+      if (todayBtn) {
+        todayBtn.className = `h-10 px-2.5 rounded-xl border text-[11px] font-extrabold shrink-0 active:scale-95 transition ${
+          dateFilter === todayKey
+            ? 'bg-emerald-600 border-emerald-600 text-white'
+            : 'bg-gray-100 border-gray-200 text-gray-700'
+        }`;
+      }
+      if (yesterdayBtn) {
+        yesterdayBtn.className = `h-10 px-2.5 rounded-xl border text-[11px] font-extrabold shrink-0 active:scale-95 transition ${
+          dateFilter === yesterdayKey
+            ? 'bg-emerald-600 border-emerald-600 text-white'
+            : 'bg-gray-100 border-gray-200 text-gray-700'
+        }`;
+      }
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !dateFilter);
+      }
+
+      const items = (state.history || []).filter(item => {
+        const itemDateKey = toLocalDateKey(item.savedAt);
+        if (dateFilter && itemDateKey !== dateFilter) return false;
+        if (!query) return true;
+        const name = (item.orderData?.orderName || '').toLowerCase();
+        const line = (item.lineName || '').toLowerCase();
+        const color = (item.orderData?.color || '').toLowerCase();
+        const symbol = (item.orderData?.symbol || '').toLowerCase();
+        const formattedDate = formatDateTimeShort(item.savedAt).toLowerCase();
+        return name.includes(query) || line.includes(query) || color.includes(query) ||
+          symbol.includes(query) || itemDateKey.includes(query) || formattedDate.includes(query);
+      });
+
+      if (items.length === 0) {
+        const hasFilters = Boolean(query || dateFilter);
+        container.innerHTML = `
+          <div class="py-10 px-4 text-center space-y-2">
+            <div class="text-2xl">📂</div>
+            <div class="text-xs font-black text-gray-700">${hasFilters ? 'Sin órdenes para esa búsqueda o fecha' : 'Aún no hay órdenes en el historial'}</div>
+            <p class="text-[11px] font-semibold text-gray-400">${hasFilters ? 'Prueba con otro día o quita los filtros para ver todo.' : 'Cada vez que limpies una orden o toques "Guardar orden actual", aparecerá aquí.'}</p>
+            ${hasFilters ? `<button type="button" onclick="clearAllHistoryFilters()" class="mt-1 px-3.5 py-2 rounded-xl bg-gray-900 text-white text-[11px] font-extrabold active:scale-95 transition">Ver todo el historial</button>` : ''}
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const od = item.orderData || {};
+        const sm = item.summary || {};
+        const cStyle = COLOR_STYLES[od.color] || COLOR_STYLES.ORANGE;
+        const unitPlural = getUnitWord(od.unit || 'cajas', 2);
+        const modeText = od.mode > 1 ? `Sorteo (${od.mode})` : 'Normal';
+        const pctVal = Number(sm.pct) || 0;
+        const statusColor = pctVal > 110
+          ? 'text-red-600 bg-red-50 border-red-200'
+          : pctVal >= 100
+            ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+            : 'text-blue-700 bg-blue-50 border-blue-200';
+
+        const sourceBadge = item.source === 'auto'
+          ? '<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[9px] font-extrabold uppercase">Al limpiar</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold uppercase">Manual</span>';
+
+        const breakdownHtml = Array.isArray(sm.sheetsBreakdown) && sm.sheetsBreakdown.length > 1
+          ? `<div class="pt-1.5 border-t border-gray-100 space-y-1">
+              ${sm.sheetsBreakdown.map(sh => `
+                <div class="flex items-center justify-between text-[11px] tabular">
+                  <span class="font-bold text-gray-600 truncate pr-2">${escapeHtml(sh.name)}</span>
+                  <span class="font-extrabold text-gray-900 shrink-0">${sh.closed}p${sh.partials > 0 ? ` + ${sh.partials}parc` : ''}${sh.open > 0 ? ` + ${sh.open}${od.unit === 'bolsas' ? 'b' : 'c'}` : ''} (${fmt(sh.trees)})</span>
+                </div>`).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl border border-gray-200/90 p-3 space-y-2 shadow-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-black text-gray-900 truncate max-w-[180px]">${escapeHtml(od.orderName || 'Sin nombre')}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase border ${cStyle.pill}">${escapeHtml(od.symbol ? `${od.color} · ${od.symbol}` : (od.color || 'ORANGE'))}</span>
+                  ${sourceBadge}
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 mt-0.5">${escapeHtml(item.lineName)} · ${modeText} · ${escapeHtml(formatDateTimeShort(item.savedAt))}</div>
+              </div>
+              <span class="px-2 py-1 rounded-xl border text-xs font-black tabular shrink-0 ${statusColor}">${fmt(pctVal, 1)}%</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] tabular">
+              <div class="rounded-xl bg-gray-50 px-2.5 py-1.5">
+                <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Empacado</span>
+                <span class="font-black text-gray-900">${fmt(sm.packedTrees)} árb.</span>
+              </div>
+              <div class="rounded-xl bg-gray-50 px-2.5 py-1.5">
+                <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Meta 100% / 110%</span>
+                <span class="font-black text-gray-900">${fmtAuto(sm.meta100)} / ${fmtAuto(sm.meta110)}</span>
+              </div>
+            </div>
+
+            <div class="text-[11px] font-bold text-gray-600 tabular">
+              Paletas: <b class="text-gray-900">${sm.totalFullClosed || 0} completas</b>${sm.totalPartialClosed > 0 ? ` + <b class="text-amber-800">${sm.totalPartialClosed} parcial(es)</b>` : ''}${sm.totalOpenUnits > 0 ? ` + <b class="text-blue-700">${sm.totalOpenUnits} ${unitPlural} abiertas</b>` : ''}
+            </div>
+
+            ${breakdownHtml}
+
+            <div class="pt-1.5 border-t border-gray-100 flex items-center gap-1.5">
+              <button type="button" onclick="restoreFromHistory('${escapeHtml(item.id)}')"
+                class="flex-1 py-2 px-2.5 rounded-xl bg-gray-900 text-white text-[11px] font-extrabold active:scale-95 transition">
+                🔄 Restaurar aquí
+              </button>
+              <button type="button" onclick="copyHistoryItem('${escapeHtml(item.id)}')"
+                class="py-2 px-3 rounded-xl bg-gray-100 text-gray-800 text-[11px] font-extrabold active:scale-95 transition">
+                📋 Copiar
+              </button>
+              <button type="button" onclick="deleteHistoryItem('${escapeHtml(item.id)}')" title="Eliminar del historial"
+                class="py-2 px-2.5 rounded-xl bg-red-50 text-red-600 text-[11px] font-black active:scale-95 transition">
+                ✕
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function restoreFromHistory(historyId) {
+      const item = (state.history || []).find(x => x.id === historyId);
+      if (!item || !item.orderData) return;
+
+      const tab = getTab();
+      // Respalda lo que había en la pestaña actual si tenía datos, para nunca perder nada al restaurar
+      if (hasTabData(tab)) {
+        archiveTabToHistory(tab, 'auto');
+      }
+
+      const restored = JSON.parse(JSON.stringify(item.orderData));
+      tab.orderName = restored.orderName || '';
+      tab.color = restored.color || 'ORANGE';
+      tab.symbol = restored.symbol || '';
+      tab.unit = restored.unit || 'cajas';
+      tab.mode = restored.mode || 1;
+      tab.sheets = Array.isArray(restored.sheets) ? restored.sheets : [];
+      while (tab.sheets.length < 3) {
+        tab.sheets.push(createSheet(`Tamaño ${tab.sheets.length + 1}`, '', '', -1, 500, 12, 0, 0, []));
+      }
+
+      saveState();
+      closeHistoryModal();
+      renderAll();
+      showToast(`"${tab.orderName || 'Orden'}" restaurada en ${tab.lineName} ✓`);
+    }
+
+    function copyHistoryItem(historyId) {
+      const item = (state.history || []).find(x => x.id === historyId);
+      if (!item) return;
+      const od = item.orderData || {};
+      const sm = item.summary || {};
+      const colorBadge = od.symbol ? `${od.color} · ${od.symbol}` : (od.color || 'ORANGE');
+      const lines = [
+        `🕒 HISTORIAL — ${item.lineName} | ${od.orderName || 'Sin nombre'} (${colorBadge})`,
+        `Guardado: ${formatDateTimeShort(item.savedAt)}`,
+        `Empacado: ${fmt(sm.packedTrees)} árboles (${fmt(sm.pct, 1)}%)`,
+        `Meta 100%: ${fmtAuto(sm.meta100)} | Tope 110%: ${fmtAuto(sm.meta110)}`,
+        `Paletas: ${sm.totalFullClosed || 0} completas${sm.totalPartialClosed > 0 ? ` + ${sm.totalPartialClosed} parcial(es)` : ''}${sm.totalOpenUnits > 0 ? ` + ${sm.totalOpenUnits} ${getUnitWord(od.unit || 'cajas', sm.totalOpenUnits)} abiertas` : ''}`
+      ];
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen del historial copiado ✓');
+      } catch (e) {
+        showToast('No se pudo copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function deleteHistoryItem(historyId) {
+      state.history = (state.history || []).filter(x => x.id !== historyId);
+      saveState();
+      renderHistoryBadge();
+      renderHistoryList();
+      showToast('Registro eliminado del historial');
+    }
+
+    function openHelpModal() {
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
+
+    function closeHelpModal() {
+      document.getElementById('helpModal').classList.add('hidden');
+    }
+
+    function copySummary() {
+      const tab = getTab();
+      const m = computeTabMetrics(tab);
+      const colorBadge = tab.symbol ? `${tab.color} · ${tab.symbol}` : tab.color;
+
+      const lines = [
+        `🌲 ${tab.lineName} — ${tab.orderName || 'Sin nombre'} (${colorBadge})`,
+        `Avance: ${fmt(m.packedTrees)} árboles (${fmt(m.pct, 1)}%)`,
+        `Meta 100%: ${fmtAuto(m.meta100)} | Tope 110%: ${fmtAuto(m.meta110)}`
+      ];
+
+      if (tab.mode === 1) {
+        const s = m.sheetStats[0];
+        const b100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
+        const b110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+        const partialTxt = s.partialPallets.length > 0
+          ? ` + ${s.partialPallets.length} parcial(es) (${s.partialUnits} ${getUnitWord(tab.unit, s.partialUnits)})`
+          : '';
+        lines.push(`Llevamos: ${s.closed} paletas cerradas${partialTxt} + ${s.open} ${getUnitWord(tab.unit, s.open)} abiertas`);
+        lines.push(`Para 100%: ${b100 === 0 ? 'Completado' : formatPalletsUnitsLong(b100, s.uPerP, tab.unit)}`);
+        lines.push(`Tope 110%: ${m.excess110 > 0 ? `Pasado por ${fmt(Math.ceil(m.excess110))} árb.` : formatPalletsUnitsLong(b110, s.uPerP, tab.unit)}`);
+      } else {
+        lines.push(`Paletas cerradas: ${m.totalFullClosed} completas${m.totalPartialClosed > 0 ? ` + ${m.totalPartialClosed} parcial(es)` : ''}`);
+        lines.push(`Falta para 100%: ${m.remTrees100 === 0 ? 'Completado' : `${fmt(Math.ceil(m.remTrees100))} árboles`}`);
+        lines.push(`Margen hasta 110%: ${m.excess110 > 0 ? `Pasado por ${fmt(Math.ceil(m.excess110))} árb.` : `${fmt(Math.floor(m.remTrees110))} árboles`}`);
+        m.sheetStats.forEach(s => {
+          const u100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
+          const u110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+          lines.push(`  • ${s.name}: 100% = ${u100 === 0 ? 'Listo' : formatPalletsUnitsLong(u100, s.uPerP, tab.unit)} | 110% = ${m.excess110 > 0 ? 'Pasado' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit)}`);
+        });
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen copiado ✓');
+      } catch (e) {
+        showToast('No se pudo copiar el resumen');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
