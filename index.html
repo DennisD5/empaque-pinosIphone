@@ -8,161 +8,1107 @@
   <meta name="apple-mobile-web-app-title" content="Empaque Pinos" />
   <meta name="theme-color" content="#F2F2F7" />
   <title>Empaque Pinos — Calculadora</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23059669'/%3E%3Cpath d='M50 14L24 50h14L20 74h22v12h16V74h22L62 50h14L50 14z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <style>
+    :root {
+      --bg-outer: #E5E5EA;
+      --bg-app: #F2F2F7;
+      --card: #FFFFFF;
+      --border: #E5E7EB;
+      --border-soft: #F3F4F6;
+      --text: #111827;
+      --text-muted: #6B7280;
+      --text-soft: #9CA3AF;
+      --green: #059669;
+      --green-dark: #065F46;
+      --green-bg: #ECFDF5;
+      --green-border: #A7F3D0;
+      --blue: #2563EB;
+      --blue-dark: #1E40AF;
+      --blue-bg: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --amber: #D97706;
+      --amber-dark: #78350F;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FCD34D;
+      --red: #DC2626;
+      --red-dark: #991B1B;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --purple-bg: #FAF5FF;
+      --purple-border: #E9D5FF;
+      --purple-dark: #581C87;
+      --gray-50: #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+    }
+
     * {
-      -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
+
     html, body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #F2F2F7;
-      color: #111827;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text);
       overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
     }
-    .tabular {
-      font-variant-numeric: tabular-nums;
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
     }
-    .safe-bottom {
-      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+
+    button, input, select {
+      font-family: inherit;
     }
-    .safe-top {
-      padding-top: max(0.5rem, env(safe-area-inset-top));
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
     }
-    /* Quita flechas nativas si algún navegador las muestra */
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--green);
+    }
+
     input::-webkit-outer-spin-button,
     input::-webkit-inner-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Shell estilo iPhone / iPad centrado */
+    .app-shell {
+      width: 100%;
+      max-width: 500px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+      position: relative;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: 92vw;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: #111827;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast-undo {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #FBBF24;
+      color: #111827;
+      font-size: 12px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(242, 242, 247, 0.94);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(209, 213, 219, 0.8);
+      padding-top: max(8px, env(safe-area-inset-top));
+    }
+
+    .header-top {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--green);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .net-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #10B981;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .net-dot.offline { background: #F59E0B; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hdr-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: #1F2937;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .hdr-btn-icon { width: 36px; padding: 0; font-size: 14px; font-weight: 900; }
+    .hdr-btn-danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+
+    .badge-count {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--green);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Line Tabs */
+    .line-tabs {
+      padding: 0 12px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .line-tab {
+      border-radius: 14px;
+      padding: 8px;
+      text-align: left;
+      background: #FFFFFF;
+      color: #1F2937;
+      border: 1px solid var(--border);
+      transition: background 0.15s, color 0.15s;
+      min-width: 0;
+    }
+
+    .line-tab.active {
+      background: #111827;
+      color: #FFFFFF;
+      border-color: #111827;
+      box-shadow: 0 2px 6px rgba(17, 24, 39, 0.18);
+    }
+
+    .line-tab-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .line-tab-name { font-size: 12px; font-weight: 900; }
+    .line-tab-sub { font-size: 10px; font-weight: 700; color: #9CA3AF; margin-top: 2px; }
+    .line-tab.active .line-tab-sub { color: #D1D5DB; }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .app-main {
+      flex: 1;
+      padding: 12px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      border: 1px solid rgba(229, 231, 235, 0.95);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-flush { padding: 0; overflow: hidden; gap: 0; }
+
+    /* Leader Card */
+    .leader-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .order-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .order-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      max-width: 215px;
+    }
+
+    .color-pill {
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .exact-pill {
+      padding: 2px 7px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 900;
+      background: #EDE9FE;
+      color: #5B21B6;
+      border: 1px solid #C4B5FD;
+    }
+
+    .status-sub {
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .pct-box { text-align: right; flex-shrink: 0; }
+    .pct-big { font-size: 26px; font-weight: 900; line-height: 1; }
+    .trees-small { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 3px; }
+
+    /* Progress Bar */
+    .progress-wrap { display: flex; flex-direction: column; gap: 4px; }
+
+    .progress-track {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--gray-200);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .progress-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+    }
+
+    .progress-labels {
+      position: relative;
+      height: 14px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-soft);
+    }
+
+    .progress-labels span { position: absolute; }
+
+    /* Done / Completed Banner */
+    .done-banner {
+      border-radius: 16px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      background: var(--gray-50);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .done-banner.completed {
+      background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+      border-color: #6EE7B7;
+    }
+
+    .done-banner.over {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .done-banner-kicker {
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .done-banner.completed .done-banner-kicker { color: var(--green-dark); }
+    .done-banner.over .done-banner-kicker { color: var(--red-dark); }
+
+    .done-banner-main {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .done-banner-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .done-banner.completed .done-banner-sub { color: #065F46; }
+    .done-banner.over .done-banner-sub { color: var(--red-dark); }
+
+    /* Grids & Stat Boxes */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-2 { grid-column: span 2; }
+
+    .meta-box {
+      border-radius: 14px;
+      background: var(--gray-50);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+    }
+
+    .meta-box-full { grid-column: span 2; }
+
+    .kicker {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      letter-spacing: 0.02em;
+    }
+
+    .meta-val { font-size: 15px; font-weight: 900; color: var(--text); margin-top: 2px; }
+    .meta-sub { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 2px; line-height: 1.25; }
+
+    .ans-box {
+      border-radius: 16px;
+      padding: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .ans-blue { background: var(--blue-bg); border-color: var(--blue-border); }
+    .ans-green { background: var(--green-bg); border-color: var(--green-border); }
+    .ans-amber { background: var(--amber-bg); border-color: var(--amber-border); }
+    .ans-red { background: var(--red-bg); border-color: var(--red-border); }
+    .ans-purple { background: var(--purple-bg); border-color: var(--purple-border); }
+
+    .ans-main { font-size: 15px; font-weight: 900; color: var(--text); margin-top: 3px; line-height: 1.2; }
+    .ans-sub { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 4px; line-height: 1.3; }
+
+    /* Form Controls */
+    .field-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .input-ctrl {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--gray-100);
+      border: 1px solid var(--border);
+      padding: 0 11px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .input-white { background: #FFFFFF; }
+    .input-upper { text-transform: uppercase; font-size: 12px; font-weight: 900; }
+    .input-center { text-align: center; padding: 0 6px; }
+    .input-lg { font-size: 17px; font-weight: 900; }
+    .input-xl { height: 48px; font-size: 20px; font-weight: 900; }
+    .input-green { background: var(--green-bg); border-color: var(--green-border); color: var(--green-dark); }
+    .input-blue { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-dark); }
+    .input-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-dark); }
+    .input-purple { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple-dark); }
+
+    /* Segmented Controls */
+    .seg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      background: var(--gray-100);
+      padding: 4px;
+      border-radius: 12px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .seg-3 { flex: 1; min-width: 185px; grid-template-columns: repeat(3, 1fr); }
+    .seg-2 { grid-template-columns: repeat(2, 1fr); flex-shrink: 0; }
+    .seg-2-full { width: 100%; grid-template-columns: repeat(2, 1fr); }
+
+    .seg-btn {
+      padding: 8px 8px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Counter Cards */
+    .counter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .counter-title { font-size: 14px; font-weight: 900; color: var(--text); }
+    .counter-sub { font-size: 11px; font-weight: 700; color: var(--text-soft); margin-top: 2px; }
+    .counter-trees { font-size: 16px; font-weight: 900; color: var(--green); }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-btn {
+      height: 48px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-gray { background: var(--gray-100); color: #1F2937; }
+    .btn-green { background: var(--green); color: #FFFFFF; box-shadow: 0 2px 5px rgba(5, 150, 105, 0.25); }
+    .btn-blue-soft { background: #DBEAFE; color: var(--blue-dark); font-size: 14px; }
+    .btn-blue { background: var(--blue); color: #FFFFFF; font-size: 14px; }
+    .btn-dark { background: #111827; color: #FFFFFF; }
+    .btn-red { background: var(--red); color: #FFFFFF; }
+    .btn-amber { background: #F59E0B; color: #111827; }
+
+    .pill-btn-amber {
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-dark);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .close-pallet-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .close-full { background: var(--green-bg); border: 1px solid #6EE7B7; color: var(--green-dark); }
+    .close-partial { background: #FEF3C7; border: 1px solid #F59E0B; color: var(--amber-dark); }
+    .close-disabled { background: var(--gray-100); border: 1px solid var(--border); color: var(--text-soft); }
+
+    /* Partial Pallet Chips */
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .partial-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--amber-dark);
+    }
+
+    .chip-del {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.45);
+      color: var(--amber-dark);
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Loose Trees / Caja Parcial Box */
+    .loose-box {
+      border-radius: 14px;
+      background: var(--purple-bg);
+      border: 1px solid var(--purple-border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .loose-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .exact-fill-btn {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #7C3AED;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .clear-mini-btn {
+      width: 40px;
+      height: 44px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--purple-border);
+      color: var(--purple-dark);
+      font-size: 13px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* Counter bottom remaining bar */
+    .rem-strip {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .rem-strip.single { grid-template-columns: 1fr; }
+
+    .rem-pill {
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 11px;
+    }
+
+    .rem-pill-k {
+      display: block;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .rem-pill-v { font-weight: 900; display: block; margin-top: 2px; line-height: 1.25; }
+
+    /* Collapsible Excel Config */
+    .config-toggle {
+      width: 100%;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--gray-50);
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+    }
+
+    .chevron-pill {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .config-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet-card {
+      border-radius: 16px;
+      background: var(--gray-50);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sign-row { display: flex; align-items: center; gap: 6px; }
+    .sign-btn {
+      width: 48px;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 900;
+      background: #FFFFFF;
+      border: 1px solid #D1D5DB;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .sign-btn.neg-active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px #FCA5A5;
+    }
+
+    .sign-btn.pos-active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px #93C5FD;
+    }
+
+    .formula-box {
+      border-radius: 11px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pallets-preview {
+      border-radius: 11px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green-dark);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    /* Sorteo Breakdown */
+    .sorteo-panel {
+      border-radius: 16px;
+      background: var(--gray-50);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+
+    .sorteo-item {
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sorteo-mini {
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.5);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 390px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-history {
+      max-width: 450px;
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .modal-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--text); }
+    .modal-sub { margin: 3px 0 0; font-size: 12px; font-weight: 600; color: var(--text-muted); line-height: 1.4; }
+
+    .modal-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .icon-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--gray-100);
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* History Modal Parts */
+    .hist-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--gray-50);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hist-controls {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #FFFFFF;
+    }
+
+    .hist-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-app);
+    }
+
+    .hist-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .date-filter-row { display: flex; align-items: center; gap: 6px; }
+    .date-quick-btn {
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 11px;
+      background: var(--gray-100);
+      border: 1px solid var(--border);
+      color: #374151;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .date-quick-btn.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #FFFFFF;
+    }
+
+    /* Color Palettes */
+    .dot-ORANGE { background: #F97316; }
+    .pill-ORANGE { background: #FFEDD5; color: #9A3412; border-color: #FDBA74; }
+    .dot-BLUE { background: #2563EB; }
+    .pill-BLUE { background: #DBEAFE; color: #1E40AF; border-color: #93C5FD; }
+    .dot-GREEN { background: #059669; }
+    .pill-GREEN { background: #D1FAE5; color: #065F46; border-color: #6EE7B7; }
+    .dot-RED { background: #DC2626; }
+    .pill-RED { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+    .dot-YELLOW { background: #FBBF24; }
+    .pill-YELLOW { background: #FEF3C7; color: #78350F; border-color: #FCD34D; }
+    .dot-BROWN { background: #92400E; }
+    .pill-BROWN { background: #FEF3C7; color: #451A03; border-color: #F59E0B; }
+    .dot-PURPLE { background: #9333EA; }
+    .pill-PURPLE { background: #F3E8FF; color: #6B21A8; border-color: #D8B4FE; }
+    .dot-WHITE { background: #D1D5DB; }
+    .pill-WHITE { background: #F3F4F6; color: #1F2937; border-color: #D1D5DB; }
+
+    .text-blue { color: var(--blue-dark); }
+    .text-green { color: var(--green-dark); }
+    .text-red { color: var(--red); }
+    .text-amber { color: var(--amber-dark); }
+    .text-purple { color: var(--purple-dark); }
+    .text-muted { color: var(--text-muted); }
+
+    .bg-fill-blue { background: var(--blue); }
+    .bg-fill-green { background: #10B981; }
+    .bg-fill-red { background: var(--red); }
+    .bg-fill-gray { background: #9CA3AF; }
+
+    @media (max-width: 380px) {
+      .hide-xs { display: none; }
+    }
   </style>
 </head>
-<body class="min-h-screen flex justify-center bg-[#E5E5EA]">
+<body>
+  <div class="app-shell">
 
-  <!-- Contenedor principal estilo iPhone -->
-  <div class="w-full max-w-[480px] min-h-screen flex flex-col bg-[#F2F2F7] shadow-2xl safe-bottom relative">
-
-    <!-- Notificación Toast (con soporte para Deshacer) -->
-    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-4 py-2.5 rounded-2xl bg-gray-900 text-white text-sm font-bold shadow-xl flex items-center gap-3">
-      <span id="toastMsg" class="leading-tight"></span>
-      <button id="toastUndoBtn" type="button" onclick="undoLastPartialDelete()" class="hidden px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 text-xs font-black shrink-0 active:scale-95 transition">
-        Deshacer
-      </button>
+    <!-- Notificación Toast (con botón Deshacer) -->
+    <div id="toast" class="toast hidden">
+      <span id="toastMsg"></span>
+      <button id="toastUndoBtn" type="button" onclick="undoLastPartialDelete()" class="toast-undo hidden">Deshacer</button>
     </div>
 
     <!-- Encabezado fijo + 3 Pestañas de Línea -->
-    <header class="sticky top-0 z-30 bg-[#F2F2F7]/95 backdrop-blur-md border-b border-gray-200/90 safe-top">
-      <div class="px-3.5 pt-2 pb-2 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L6 10h3l-4 7h5v5h4v-5h5l-4-7h3L12 2z" />
             </svg>
           </div>
-          <div class="min-w-0">
-            <h1 class="text-sm font-black tracking-tight text-gray-900 leading-none">Empaque Pinos</h1>
-            <p class="text-[11px] font-semibold text-gray-500 mt-0.5 truncate">Calculadora de Producción</p>
+          <div style="min-width:0;">
+            <h1 class="brand-title">Empaque Pinos</h1>
+            <p class="brand-sub truncate">
+              <span id="netDot" class="net-dot"></span>
+              <span id="netStatusText">100% local y rápida</span>
+            </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="openHistoryModal()" title="Historial de órdenes"
-            class="relative h-9 px-2.5 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 shadow-xs active:scale-95 transition">
+        <div class="header-actions">
+          <button type="button" onclick="openHistoryModal()" title="Historial de órdenes" class="hdr-btn">
             <span>🕒</span>
-            <span id="historyCountBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-black inline-flex items-center justify-center tabular">0</span>
+            <span id="historyCountBadge" class="badge-count tabular hidden">0</span>
           </button>
-          <button type="button" onclick="copySummary()" title="Copiar resumen"
-            class="h-9 px-2.5 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 shadow-xs active:scale-95 transition">
+          <button type="button" onclick="copySummary()" title="Copiar resumen" class="hdr-btn">
             <span>📋</span>
-            <span class="hidden sm:inline">Copiar</span>
+            <span class="hide-xs">Copiar</span>
           </button>
-          <button type="button" onclick="openHelpModal()" title="Ayuda rápida"
-            class="h-9 w-9 rounded-xl bg-white border border-gray-200 text-gray-700 text-sm font-black flex items-center justify-center shadow-xs active:scale-95 transition">
-            ?
-          </button>
-          <button type="button" onclick="openResetModal()" title="Nueva orden en esta línea"
-            class="h-9 px-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold active:scale-95 transition">
-            Limpiar
-          </button>
+          <button type="button" onclick="openHelpModal()" title="Ayuda rápida" class="hdr-btn hdr-btn-icon">?</button>
+          <button type="button" onclick="openResetModal()" title="Nueva orden en esta línea" class="hdr-btn hdr-btn-danger">Limpiar</button>
         </div>
       </div>
 
-      <!-- 3 Pestañas independientes que nunca se borran entre sí -->
-      <div id="lineTabsBar" class="px-3 pb-2.5 grid grid-cols-3 gap-1.5"></div>
+      <div id="lineTabsBar" class="line-tabs"></div>
     </header>
 
     <!-- Contenido Principal -->
-    <main class="flex-1 px-3 pt-3 pb-6 space-y-3">
+    <main class="app-main">
 
-      <!-- 1. TARJETA PRINCIPAL: RESPUESTA RÁPIDA PARA LÍDERES + SEMÁFORO -->
-      <section id="leaderCard" class="bg-white rounded-3xl shadow-sm border border-gray-200/90 p-4 space-y-3">
-        <!-- Encabezado de Orden Activa y Estado -->
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span id="activeOrderBadge" class="text-base font-black text-gray-900 truncate max-w-[210px]">RR2626-355TWEST</span>
-              <span id="activeColorPill" class="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide border">ORANGE · V</span>
+      <!-- 1. TARJETA PRINCIPAL: RESPUESTA RÁPIDA, SEMÁFORO Y RESUMEN DE LO HECHO -->
+      <section class="card">
+        <div class="leader-top">
+          <div style="min-width:0;">
+            <div class="order-title-row">
+              <span id="activeOrderBadge" class="order-title truncate">RR2626-355TWEST</span>
+              <span id="activeColorPill" class="color-pill pill-ORANGE">ORANGE · V</span>
+              <span id="exactModeBadge" class="exact-pill hidden">EXACTA 100%</span>
             </div>
-            <div id="statusSubtitle" class="text-xs font-bold mt-1 text-blue-700">En progreso hacia el 100%</div>
+            <div id="statusSubtitle" class="status-sub text-blue">En progreso hacia el 100%</div>
           </div>
-          <div class="text-right shrink-0 tabular">
-            <div id="pctBig" class="text-2xl font-black leading-none text-gray-900">0.0%</div>
-            <div id="treesPackedSmall" class="text-[11px] font-bold text-gray-500 mt-1">0 árb.</div>
-          </div>
-        </div>
-
-        <!-- Barra de Progreso con marcas de 100% y 110% -->
-        <div class="space-y-1">
-          <div class="relative h-4 rounded-full bg-gray-200 overflow-hidden">
-            <div id="progressBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 0%;"></div>
-            <!-- Marca 100% (100/115 = 86.95%) -->
-            <div class="absolute top-0 bottom-0 w-0.5 bg-gray-900/70" style="left: 86.95%;"></div>
-            <!-- Marca 110% (110/115 = 95.65%) -->
-            <div class="absolute top-0 bottom-0 w-0.5 bg-red-600" style="left: 95.65%;"></div>
-          </div>
-          <div class="relative h-3.5 text-[10px] font-extrabold text-gray-400 tabular">
-            <span class="absolute left-0">0%</span>
-            <span class="absolute -translate-x-1/2 text-gray-700" style="left: 86.95%;">100%</span>
-            <span class="absolute -translate-x-1/2 text-red-600" style="left: 95.65%;">110%</span>
+          <div class="pct-box tabular">
+            <div id="pctBig" class="pct-big">0.0%</div>
+            <div id="treesPackedSmall" class="trees-small">0 pinos</div>
           </div>
         </div>
 
-        <!-- Metas Totales 100% y 110% -->
-        <div class="grid grid-cols-2 gap-2 text-xs tabular">
-          <div class="rounded-xl bg-gray-50 border border-gray-200/80 px-3 py-2">
-            <div class="text-[10px] font-extrabold uppercase text-gray-400">Meta Mínima (100%)</div>
-            <div id="meta100Val" class="text-sm font-black text-gray-900 mt-0.5">0</div>
-            <div id="meta100Pallets" class="text-[11px] font-bold text-gray-500 mt-0.5 leading-tight">—</div>
+        <!-- Barra de Progreso -->
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div id="progressBar" class="progress-fill bg-fill-blue" style="width:0%;"></div>
+            <div id="marker100" class="progress-marker" style="left:86.95%; background:rgba(17,24,39,0.75);"></div>
+            <div id="marker110" class="progress-marker" style="left:95.65%; background:#DC2626;"></div>
           </div>
-          <div class="rounded-xl bg-gray-50 border border-gray-200/80 px-3 py-2">
-            <div class="text-[10px] font-extrabold uppercase text-gray-400">Tope Máximo (110%)</div>
-            <div id="meta110Val" class="text-sm font-black text-gray-900 mt-0.5">0</div>
-            <div id="meta110Pallets" class="text-[11px] font-bold text-gray-500 mt-0.5 leading-tight">—</div>
+          <div id="progressLabels" class="progress-labels tabular">
+            <span style="left:0;">0%</span>
+            <span id="lbl100" style="left:86.95%; transform:translateX(-50%); color:#374151;">100%</span>
+            <span id="lbl110" style="left:95.65%; transform:translateX(-50%); color:#DC2626;">110%</span>
+          </div>
+        </div>
+
+        <!-- Banner claro de LO QUE HICISTE (resalta en verde cuando se completa la orden) -->
+        <div id="doneSummaryBanner" class="done-banner tabular"></div>
+
+        <!-- Metas Totales 100% y 110% (o Exacta 100%) -->
+        <div id="metasGrid" class="grid-2 tabular">
+          <div id="meta100Box" class="meta-box">
+            <div id="meta100Title" class="kicker">Meta Mínima (100%)</div>
+            <div id="meta100Val" class="meta-val">0</div>
+            <div id="meta100Pallets" class="meta-sub">—</div>
+          </div>
+          <div id="meta110Box" class="meta-box">
+            <div class="kicker">Tope Máximo (110%)</div>
+            <div id="meta110Val" class="meta-val">0</div>
+            <div id="meta110Pallets" class="meta-sub">—</div>
           </div>
         </div>
 
         <!-- Respuesta directa para líderes (Paletas + Cajas faltantes) -->
-        <div id="leaderAnswerArea" class="space-y-2"></div>
+        <div id="leaderAnswerArea" style="display:flex; flex-direction:column; gap:8px;"></div>
       </section>
 
-      <!-- 2. IDENTIFICADOR DE ORDEN, COLOR/SÍMBOLO Y MODO -->
-      <section class="bg-white rounded-3xl shadow-sm border border-gray-200/90 p-3.5 space-y-3">
-        <!-- Nombre de orden + Color + Símbolo -->
-        <div class="grid grid-cols-12 gap-2">
-          <div class="col-span-6">
-            <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Nombre / Código Orden</label>
+      <!-- 2. IDENTIFICADOR DE ORDEN, COLOR/SÍMBOLO, MODO Y REGLA DE META -->
+      <section class="card">
+        <div class="grid-12">
+          <div class="col-6">
+            <label class="field-label">Nombre / Código Orden</label>
             <input id="orderNameInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false"
               placeholder="Ej. RR2626-355TWEST"
               oninput="updateOrderField('orderName', this.value)"
-              class="w-full h-11 rounded-xl bg-gray-100 border border-gray-200 px-3 text-xs font-black text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="input-ctrl input-upper" />
           </div>
-          <div class="col-span-4">
-            <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Color</label>
-            <select id="orderColorSelect" onchange="updateOrderField('color', this.value)"
-              class="w-full h-11 rounded-xl bg-gray-100 border border-gray-200 px-2 text-xs font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <div class="col-4">
+            <label class="field-label">Color</label>
+            <select id="orderColorSelect" onchange="updateOrderField('color', this.value)" class="input-ctrl input-upper" style="padding:0 6px;">
               <option value="ORANGE">🟠 ORANGE</option>
               <option value="BLUE">🔵 BLUE</option>
               <option value="GREEN">🟢 GREEN</option>
@@ -173,180 +1119,220 @@
               <option value="WHITE">⚪ WHITE</option>
             </select>
           </div>
-          <div class="col-span-2">
-            <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Símb.</label>
+          <div class="col-2">
+            <label class="field-label">Símb.</label>
             <input id="orderSymbolInput" type="text" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false"
               placeholder="V / 4"
               oninput="updateOrderField('symbol', this.value)"
-              class="w-full h-11 rounded-xl bg-gray-100 border border-gray-200 px-1.5 text-center text-xs font-black text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="input-ctrl input-upper input-center" />
           </div>
         </div>
 
-        <!-- Selector de Modo (Normal / Sorteo 2 / Sorteo 3) y Empaque (Cajas / Bolsas) -->
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex-1 bg-gray-100 p-1 rounded-xl grid grid-cols-3 gap-1">
-            <button id="modeBtn-1" type="button" onclick="setMode(1)" class="py-2 rounded-lg text-[11px] font-extrabold transition">Normal (1)</button>
-            <button id="modeBtn-2" type="button" onclick="setMode(2)" class="py-2 rounded-lg text-[11px] font-extrabold transition">Sorteo (2)</button>
-            <button id="modeBtn-3" type="button" onclick="setMode(3)" class="py-2 rounded-lg text-[11px] font-extrabold transition">Sorteo (3)</button>
+        <div class="seg-row">
+          <div class="seg-group seg-3">
+            <button id="modeBtn-1" type="button" onclick="setMode(1)" class="seg-btn">Normal (1)</button>
+            <button id="modeBtn-2" type="button" onclick="setMode(2)" class="seg-btn">Sorteo (2)</button>
+            <button id="modeBtn-3" type="button" onclick="setMode(3)" class="seg-btn">Sorteo (3)</button>
           </div>
-          <div class="bg-gray-100 p-1 rounded-xl grid grid-cols-2 gap-1 shrink-0">
-            <button id="unitBtn-cajas" type="button" onclick="setUnit('cajas')" class="px-2.5 py-2 rounded-lg text-[11px] font-extrabold transition">Cajas</button>
-            <button id="unitBtn-bolsas" type="button" onclick="setUnit('bolsas')" class="px-2.5 py-2 rounded-lg text-[11px] font-extrabold transition">Bolsas</button>
+          <div class="seg-group seg-2">
+            <button id="unitBtn-cajas" type="button" onclick="setUnit('cajas')" class="seg-btn">Cajas</button>
+            <button id="unitBtn-bolsas" type="button" onclick="setUnit('bolsas')" class="seg-btn">Bolsas</button>
           </div>
+        </div>
+
+        <!-- Selector de Regla de Meta: 100%–110% o Exacta 100% -->
+        <div class="seg-group seg-2-full">
+          <button id="targetRuleBtn-flex" type="button" onclick="setExactMode(false)" class="seg-btn">Meta 100% – 110% (+10%)</button>
+          <button id="targetRuleBtn-exact" type="button" onclick="setExactMode(true)" class="seg-btn">🎯 Meta Exacta (100%)</button>
         </div>
       </section>
 
-      <!-- 3. CONTADORES DE PRODUCCIÓN EN PISO (Paletas cerradas, Parciales y Abiertas) -->
-      <section id="countersContainer" class="space-y-3"></section>
+      <!-- 3. CONTADORES DE PRODUCCIÓN EN PISO -->
+      <section id="countersContainer" style="display:flex; flex-direction:column; gap:12px;"></section>
 
-      <!-- 4. CONFIGURACIÓN DE HOJAS / FÓRMULA EXCEL (QNTY - Net Available) -->
-      <section class="bg-white rounded-3xl shadow-sm border border-gray-200/90 overflow-hidden">
-        <button type="button" onclick="toggleConfigSection()"
-          class="w-full px-4 py-3.5 flex items-center justify-between gap-2 bg-gray-50/80 border-b border-gray-100 active:bg-gray-100 transition">
-          <div class="text-left">
-            <div class="text-xs font-black text-gray-900 uppercase tracking-wide">⚙️ Datos de la Hoja (Excel)</div>
-            <div id="configSummarySubtitle" class="text-[11px] font-semibold text-gray-500 mt-0.5 tabular">QNTY, Net Available y configuración de empaque</div>
+      <!-- 4. DATOS DE LA HOJA (FÓRMULA EXCEL) -->
+      <section class="card card-flush">
+        <button type="button" onclick="toggleConfigSection()" class="config-toggle">
+          <div style="min-width:0;">
+            <div style="font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:0.02em;">⚙️ Datos de la Hoja (Excel)</div>
+            <div id="configSummarySubtitle" class="tabular truncate" style="font-size:11px; font-weight:600; color:var(--text-muted); margin-top:2px;">QNTY, Net Available y configuración de empaque</div>
           </div>
-          <span id="configChevron" class="text-xs font-black text-gray-500 px-2.5 py-1 rounded-lg bg-white border border-gray-200">Ocultar ▲</span>
+          <span id="configChevron" class="chevron-pill">Ocultar ▲</span>
         </button>
-        <div id="sheetsConfigContainer" class="p-3.5 space-y-3.5"></div>
+        <div id="sheetsConfigContainer" class="config-body"></div>
       </section>
 
     </main>
   </div>
 
   <!-- MODAL: LIMPIAR / NUEVA ORDEN -->
-  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-4">
-      <div class="space-y-1">
-        <h3 class="text-lg font-black text-gray-900">¿Empezar nueva orden?</h3>
-        <p id="resetModalMsg" class="text-xs font-semibold text-gray-500">Se guardará una copia automática en el Historial antes de limpiar esta pestaña.</p>
+  <div id="resetModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div>
+        <h3 class="modal-title">¿Empezar nueva orden?</h3>
+        <p id="resetModalMsg" class="modal-sub">Se guardará una copia automática en el Historial antes de limpiar esta pestaña.</p>
       </div>
-      <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-bold text-emerald-900">
+      <div class="ans-box ans-green" style="font-size:11px; font-weight:700; color:var(--green-dark);">
         🕒 Respaldo automático: si la borras por accidente, podrás verla y restaurarla desde el botón <b>🕒 Historial</b>.
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closeResetModal()" class="py-3 rounded-xl bg-gray-100 text-gray-800 text-sm font-extrabold">Cancelar</button>
-        <button type="button" onclick="confirmResetOrder()" class="py-3 rounded-xl bg-red-600 text-white text-sm font-extrabold">Sí, limpiar</button>
+      <div class="grid-2">
+        <button type="button" onclick="closeResetModal()" class="modal-btn btn-gray">Cancelar</button>
+        <button type="button" onclick="confirmResetOrder()" class="modal-btn btn-red">Sí, limpiar</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: AGREGAR PALETA PARCIAL MANUAL -->
-  <div id="partialModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-4">
-      <div class="space-y-1">
-        <h3 class="text-lg font-black text-gray-900">Agregar Paleta Parcial</h3>
-        <p id="partialModalSubtitle" class="text-xs font-semibold text-gray-500">Ingresa cuántas cajas lleva esta paleta parcial.</p>
+  <div id="partialModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div>
+        <h3 class="modal-title">Agregar Paleta Parcial</h3>
+        <p id="partialModalSubtitle" class="modal-sub">Ingresa cuántas cajas lleva esta paleta parcial.</p>
       </div>
       <div>
-        <label id="partialModalLabel" class="block text-xs font-bold text-gray-500 mb-1">Cantidad de cajas</label>
+        <label id="partialModalLabel" class="field-label">Cantidad de cajas</label>
         <input id="partialModalInput" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ej. 3"
-          class="w-full h-12 rounded-xl bg-amber-50 border border-amber-300 px-3 text-lg font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          class="input-ctrl input-amber input-xl tabular" />
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closePartialModal()" class="py-3 rounded-xl bg-gray-100 text-gray-800 text-sm font-extrabold">Cancelar</button>
-        <button type="button" onclick="confirmAddPartial()" class="py-3 rounded-xl bg-amber-500 text-gray-950 text-sm font-black">Guardar Parcial</button>
+      <div class="grid-2">
+        <button type="button" onclick="closePartialModal()" class="modal-btn btn-gray">Cancelar</button>
+        <button type="button" onclick="confirmAddPartial()" class="modal-btn btn-amber">Guardar Parcial</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: AYUDA RÁPIDA -->
-  <div id="helpModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3.5 max-h-[85vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-gray-900">Guía Rápida</h3>
-        <button type="button" onclick="closeHelpModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-black">✕</button>
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="row-between">
+        <h3 class="modal-title">Guía Rápida</h3>
+        <button type="button" onclick="closeHelpModal()" class="icon-close">✕</button>
       </div>
-      <div class="space-y-2.5 text-xs text-gray-600 leading-relaxed">
-        <div class="p-3 rounded-2xl bg-gray-50 border border-gray-200">
-          <div class="font-black text-gray-900 mb-0.5">1. Fórmula del Excel (QNTY y Net Available)</div>
-          <p>Ingresa <b>QNTY</b> y el <b>Net Available</b> seleccionando su botón <b>−</b> o <b>+</b>. Ejemplo: <code>99,940.50 − (−59.50) = 100,000</code> (100%) y <code>110,000</code> (110%).</p>
+      <div style="display:flex; flex-direction:column; gap:8px; font-size:12px; color:#4B5563; line-height:1.45;">
+        <div class="ans-box" style="background:var(--gray-50);">
+          <b style="color:var(--text);">1. Fórmula del Excel (QNTY y Net Available)</b><br>
+          Ingresa <b>QNTY</b> y el <b>Net Available</b> eligiendo <b>−</b> o <b>+</b>. Ejemplo: <code>99,940.50 − (−59.50) = 100,000</code>.
         </div>
-        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-          <div class="font-black text-emerald-900 mb-0.5">2. Semáforo de Paro</div>
-          <p><b>Azul:</b> aún falta para llegar al 100%.<br><b>Verde (100%–110%):</b> zona segura, ya pueden parar la orden.<br><b>Rojo (&gt;110%):</b> se pasaron del tope permitido.</p>
+        <div class="ans-box ans-purple">
+          <b class="text-purple">2. Órdenes Exactas y Caja Incompleta (ej. 10,000 pinos)</b><br>
+          Activa <b>🎯 Meta Exacta (100%)</b> cuando te pidan un número exacto. La app te dirá cuántas paletas, cajas llenas y cuántos pinos van en la última caja incompleta. Usa el campo <b>🌱 Pinos en caja parcial</b> (o el botón rápido <b>Completar exacto</b>) para registrarlos.
         </div>
-        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
-          <div class="font-black text-amber-900 mb-0.5">3. Cerrar Paleta Completa o Parcial</div>
-          <p>Si tienes <b>cajas abiertas</b> iguales o mayores a una paleta, el botón verde cierra 1 paleta completa. Si tienes menos (ej. 3 cajas), el botón ámbar la guarda como <b>paleta parcial</b> sumando sus pinos exactos.</p>
+        <div class="ans-box ans-green">
+          <b class="text-green">3. Resumen de Orden Completada</b><br>
+          Al llegar al 100%, el recuadro superior se ilumina en verde mostrando exacto qué hiciste (ej. <i>19 paletas + 4 cajas + 1 caja con 130 pinos</i>).
         </div>
-        <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200">
-          <div class="font-black text-blue-900 mb-0.5">4. Sorteo Doble (2) o Triple (3)</div>
-          <p>Cada tamaño lleva su propia hoja y conteo, pero todos se suman al mismo 100%–110%. Arriba verás cuántas cajas/paletas faltan traducidas a cada tamaño.</p>
+        <div class="ans-box ans-amber">
+          <b class="text-amber">4. Cerrar Paleta Completa o Parcial</b><br>
+          Con cajas abiertas, el botón verde cierra 1 paleta completa; si tienes menos de una paleta (ej. 3 cajas), el botón ámbar la guarda como paleta parcial con sus pinos exactos.
         </div>
-        <div class="p-3 rounded-2xl bg-purple-50 border border-purple-200">
-          <div class="font-black text-purple-900 mb-0.5">5. Historial y Recuperación (🕒)</div>
-          <p>Cada vez que limpias una línea se guarda una copia automática en el <b>Historial</b>. Ahí puedes consultar resultados anteriores, copiarlos o restaurarlos si borraste algo por accidente.</p>
+        <div class="ans-box ans-blue">
+          <b class="text-blue">5. Historial y Sin Internet</b><br>
+          Al limpiar se guarda copia en <b>🕒 Historial</b> con búsqueda por fecha. La app no depende de internet para estilos ni cálculos.
         </div>
       </div>
-      <button type="button" onclick="closeHelpModal()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-black">Entendido</button>
+      <button type="button" onclick="closeHelpModal()" class="modal-btn btn-dark">Entendido</button>
     </div>
   </div>
 
   <!-- MODAL: HISTORIAL DE ÓRDENES -->
-  <div id="historyModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3">
-    <div class="bg-white rounded-3xl w-full max-w-[440px] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
-      <div class="px-4 py-3.5 border-b border-gray-200 flex items-center justify-between gap-2 bg-gray-50">
+  <div id="historyModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-history">
+      <div class="hist-header">
         <div>
-          <h3 class="text-base font-black text-gray-900">🕒 Historial de Órdenes</h3>
-          <p class="text-[11px] font-semibold text-gray-500">Respaldos automáticos al limpiar y guardados manuales</p>
+          <h3 class="modal-title" style="font-size:15px;">🕒 Historial de Órdenes</h3>
+          <p class="modal-sub" style="font-size:11px;">Respaldos automáticos al limpiar y guardados manuales</p>
         </div>
-        <button type="button" onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-gray-200/80 text-gray-700 font-black shrink-0">✕</button>
+        <button type="button" onclick="closeHistoryModal()" class="icon-close">✕</button>
       </div>
 
-      <div class="p-3.5 border-b border-gray-100 space-y-2.5 bg-white">
-        <button type="button" onclick="saveCurrentToHistory()"
-          class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-black shadow-xs active:scale-[0.98] transition flex items-center justify-center gap-1.5">
-          <span>💾</span>
-          <span id="saveCurrentHistoryBtnLabel">Guardar orden actual en el Historial</span>
+      <div class="hist-controls">
+        <button type="button" onclick="saveCurrentToHistory()" class="modal-btn btn-green" style="padding:10px; font-size:12px;">
+          💾 <span id="saveCurrentHistoryBtnLabel">Guardar orden actual en el Historial</span>
         </button>
         <input id="historySearchInput" type="text" autocomplete="off" spellcheck="false"
           placeholder="Buscar por orden, línea o fecha..."
           oninput="renderHistoryList()"
-          class="w-full h-10 rounded-xl bg-gray-100 border border-gray-200 px-3 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <!-- Filtro por fecha (calendario + botones rápidos) -->
-        <div class="flex items-center gap-1.5">
-          <div class="relative flex-1 min-w-0">
-            <input id="historyDateInput" type="date" onchange="renderHistoryList()"
-              aria-label="Filtrar historial por fecha"
-              class="w-full h-10 rounded-xl bg-gray-100 border border-gray-200 px-2.5 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          </div>
-          <button id="historyDateTodayBtn" type="button" onclick="setHistoryDateFilter('today')"
-            class="h-10 px-2.5 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-extrabold shrink-0 active:scale-95 transition">
-            Hoy
-          </button>
-          <button id="historyDateYesterdayBtn" type="button" onclick="setHistoryDateFilter('yesterday')"
-            class="h-10 px-2.5 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-extrabold shrink-0 active:scale-95 transition">
-            Ayer
-          </button>
-          <button id="historyDateClearBtn" type="button" onclick="setHistoryDateFilter('clear')" title="Quitar filtro de fecha"
-            class="hidden h-10 w-10 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-black shrink-0 active:scale-95 transition">
-            ✕
-          </button>
+          class="input-ctrl" style="height:40px; font-size:12px;" />
+        <div class="date-filter-row">
+          <input id="historyDateInput" type="date" onchange="renderHistoryList()"
+            aria-label="Filtrar historial por fecha"
+            class="input-ctrl" style="height:40px; font-size:12px; flex:1;" />
+          <button id="historyDateTodayBtn" type="button" onclick="setHistoryDateFilter('today')" class="date-quick-btn">Hoy</button>
+          <button id="historyDateYesterdayBtn" type="button" onclick="setHistoryDateFilter('yesterday')" class="date-quick-btn">Ayer</button>
+          <button id="historyDateClearBtn" type="button" onclick="setHistoryDateFilter('clear')" title="Quitar fecha"
+            class="date-quick-btn hidden" style="width:40px; padding:0; background:var(--red-bg); border-color:var(--red-border); color:var(--red);">✕</button>
         </div>
       </div>
 
-      <div id="historyListContainer" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-[#F2F2F7]"></div>
+      <div id="historyListContainer" class="hist-list"></div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. CONSTANTES, ESTILOS DE COLOR Y UTILIDADES NUMÉRICAS
+    // 1. ÍCONO NATIVO iOS (PNG GENERADO EN LOCAL) Y REGISTRO OFFLINE (SERVICE WORKER)
+    // =========================================================================
+    (function setupAppleIconAndOffline() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 180;
+        c.height = 180;
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#059669';
+          ctx.fillRect(0, 0, 180, 180);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.moveTo(90, 24);
+          ctx.lineTo(42, 92);
+          ctx.lineTo(66, 92);
+          ctx.lineTo(34, 134);
+          ctx.lineTo(76, 134);
+          ctx.lineTo(76, 156);
+          ctx.lineTo(104, 156);
+          ctx.lineTo(104, 134);
+          ctx.lineTo(146, 134);
+          ctx.lineTo(114, 92);
+          ctx.lineTo(138, 92);
+          ctx.closePath();
+          ctx.fill();
+          const link = document.createElement('link');
+          link.rel = 'apple-touch-icon';
+          link.href = c.toDataURL('image/png');
+          document.head.appendChild(link);
+        }
+      } catch (e) {}
+
+      // Registra sw.js si existe en tu servidor (GitHub Pages / Netlify) para abrir incluso en Modo Avión
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then(() => {
+            updateNetworkIndicator(true);
+          }).catch(() => {});
+        });
+      }
+    })();
+
+    function updateNetworkIndicator(swReady = false) {
+      const dot = document.getElementById('netDot');
+      const txt = document.getElementById('netStatusText');
+      if (!dot || !txt) return;
+      if (!navigator.onLine) {
+        dot.classList.add('offline');
+        txt.textContent = 'Sin señal · guardando en tu equipo';
+      } else {
+        dot.classList.remove('offline');
+        txt.textContent = swReady ? 'Listo para modo sin internet ✓' : 'Calculadora de Producción';
+      }
+    }
+
+    window.addEventListener('online', () => updateNetworkIndicator(false));
+    window.addEventListener('offline', () => updateNetworkIndicator(false));
+
+    // =========================================================================
+    // 2. UTILIDADES NUMÉRICAS Y DE FORMATO
     // =========================================================================
     const STORAGE_KEY = 'empaque_pinos_iphone_calc_v3';
-
-    const COLOR_STYLES = {
-      ORANGE: { dot: 'bg-orange-500', pill: 'bg-orange-100 text-orange-800 border-orange-300' },
-      BLUE:   { dot: 'bg-blue-600',   pill: 'bg-blue-100 text-blue-800 border-blue-300' },
-      GREEN:  { dot: 'bg-emerald-600',pill: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-      RED:    { dot: 'bg-red-600',    pill: 'bg-red-100 text-red-800 border-red-300' },
-      YELLOW: { dot: 'bg-amber-400',  pill: 'bg-amber-100 text-amber-900 border-amber-300' },
-      BROWN:  { dot: 'bg-amber-800',  pill: 'bg-amber-100 text-amber-950 border-amber-400' },
-      PURPLE: { dot: 'bg-purple-600', pill: 'bg-purple-100 text-purple-800 border-purple-300' },
-      WHITE:  { dot: 'bg-gray-300',   pill: 'bg-gray-100 text-gray-800 border-gray-300' }
-    };
 
     function round2(n) {
       return Math.round((Number(n) || 0) * 100) / 100;
@@ -382,7 +1368,6 @@
       return fmt(val, hasDecimals ? 2 : 0);
     }
 
-    // Formatea con comas en vivo conservando el punto decimal y ceros finales al escribir
     function formatLiveNumeric(rawVal, allowDecimal) {
       if (rawVal === null || rawVal === undefined) return '';
       let str = String(rawVal).replace(/,/g, '');
@@ -419,20 +1404,40 @@
       return `${u} ${uWord}`;
     }
 
-    function formatPalletsUnitsShort(totalUnits, uPerP, unit) {
-      const p = Math.floor(totalUnits / uPerP);
-      const u = totalUnits % uPerP;
-      const uShort = unit === 'bolsas' ? 'b' : 'c';
-      if (p > 0 && u > 0) return `${p}p + ${u}${uShort}`;
-      if (p > 0) return `${p}p`;
-      return `${u}${uShort}`;
+    // Desglose exacto incluyendo pinos en caja incompleta (ej. "1 paleta + 4 cajas + 1 caja con 400 pinos")
+    function formatExactTreesBreakdown(trees, tPerU, uPerP, unit) {
+      const t = Math.ceil(Math.max(0, Number(trees) || 0));
+      if (t <= 0) return '0 pinos';
+      const fullUnits = Math.floor(t / tPerU);
+      const extraTrees = t % tPerU;
+      const sing = getUnitWord(unit, 1);
+      if (extraTrees === 0) {
+        return formatPalletsUnitsLong(fullUnits, uPerP, unit);
+      }
+      if (fullUnits === 0) {
+        return `1 ${sing} con ${fmt(extraTrees)} pinos`;
+      }
+      return `${formatPalletsUnitsLong(fullUnits, uPerP, unit)} + 1 ${sing} con ${fmt(extraTrees)} pinos`;
+    }
+
+    // Resumen legible de lo que ya se empacó en una hoja (ej. "19 paletas + 4 cajas + 1 caja con 130 pinos")
+    function formatDoneBreakdown(s, unit) {
+      const parts = [];
+      if (s.totalUnits > 0) {
+        parts.push(formatPalletsUnitsLong(s.totalUnits, s.uPerP, unit));
+      }
+      if (s.looseTrees > 0) {
+        parts.push(`1 ${getUnitWord(unit, 1)} con ${fmt(s.looseTrees)} pinos`);
+      }
+      if (parts.length === 0) return `0 paletas y 0 ${getUnitWord(unit, 2)}`;
+      return parts.join(' + ');
     }
 
     // =========================================================================
-    // 2. ESTADO INICIAL PRECARGADO (3 PESTAÑAS INDEPENDIENTES)
+    // 3. ESTADO INICIAL (COMPATIBLE CON DATOS GUARDADOS PREVIAMENTE)
     // =========================================================================
-    function createSheet(name, qnty = '', net = '', netSign = -1, treesPerUnit = 210, unitsPerPallet = 30, closed = 0, open = 0, partialPallets = []) {
-      return { name, qnty, net, netSign, treesPerUnit, unitsPerPallet, closed, open, partialPallets };
+    function createSheet(name, qnty = '', net = '', netSign = -1, treesPerUnit = 210, unitsPerPallet = 30, closed = 0, open = 0, partialPallets = [], looseTrees = 0) {
+      return { name, qnty, net, netSign, treesPerUnit, unitsPerPallet, closed, open, partialPallets, looseTrees };
     }
 
     function buildDefaultState() {
@@ -449,10 +1454,11 @@
             symbol: 'S2',
             unit: 'cajas',
             mode: 2,
+            exactMode: false,
             sheets: [
-              createSheet('Tamaño +3 (Chico)', '50,000', '0', -1, 800, 12, 0, 0, []),
-              createSheet('Tamaño +6 (Grande)', '50,000', '0', -1, 600, 12, 0, 0, []),
-              createSheet('Tamaño 3 (Extra)', '', '', -1, 500, 12, 0, 0, [])
+              createSheet('Tamaño +3 (Chico)', '50,000', '0', -1, 800, 12, 0, 0, [], 0),
+              createSheet('Tamaño +6 (Grande)', '50,000', '0', -1, 600, 12, 0, 0, [], 0),
+              createSheet('Tamaño 3 (Extra)', '', '', -1, 500, 12, 0, 0, [], 0)
             ]
           },
           {
@@ -463,10 +1469,11 @@
             symbol: '4',
             unit: 'bolsas',
             mode: 1,
+            exactMode: false,
             sheets: [
-              createSheet('Hoja Principal', '99,940.50', '59.50', -1, 500, 12, 0, 0, []),
-              createSheet('Tamaño 2', '', '', -1, 500, 12, 0, 0, []),
-              createSheet('Tamaño 3', '', '', -1, 500, 12, 0, 0, [])
+              createSheet('Hoja Principal', '99,940.50', '59.50', -1, 500, 12, 0, 0, [], 0),
+              createSheet('Tamaño 2', '', '', -1, 500, 12, 0, 0, [], 0),
+              createSheet('Tamaño 3', '', '', -1, 500, 12, 0, 0, [], 0)
             ]
           },
           {
@@ -477,10 +1484,11 @@
             symbol: 'V',
             unit: 'cajas',
             mode: 1,
+            exactMode: false,
             sheets: [
-              createSheet('Hoja Principal', '420,974.37', '0', -1, 210, 30, 43, 18, []),
-              createSheet('Tamaño 2', '', '', -1, 210, 30, 0, 0, []),
-              createSheet('Tamaño 3', '', '', -1, 210, 30, 0, 0, [])
+              createSheet('Hoja Principal', '420,974.37', '0', -1, 210, 30, 43, 18, [], 0),
+              createSheet('Tamaño 2', '', '', -1, 210, 30, 0, 0, [], 0),
+              createSheet('Tamaño 3', '', '', -1, 210, 30, 0, 0, [], 0)
             ]
           }
         ]
@@ -510,13 +1518,15 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.tabs) && parsed.tabs.length === 3) {
             parsed.tabs.forEach(t => {
+              if (typeof t.exactMode !== 'boolean') t.exactMode = false;
               if (!Array.isArray(t.sheets)) return;
               while (t.sheets.length < 3) {
-                t.sheets.push(createSheet(`Tamaño ${t.sheets.length + 1}`, '', '', -1, 500, 12, 0, 0, []));
+                t.sheets.push(createSheet(`Tamaño ${t.sheets.length + 1}`, '', '', -1, 500, 12, 0, 0, [], 0));
               }
               t.sheets.forEach(s => {
                 if (!Array.isArray(s.partialPallets)) s.partialPallets = [];
                 if (s.netSign !== 1 && s.netSign !== -1) s.netSign = -1;
+                if (s.looseTrees === undefined || s.looseTrees === null) s.looseTrees = 0;
               });
             });
             if (typeof parsed.configOpen !== 'boolean') parsed.configOpen = true;
@@ -530,7 +1540,7 @@
     }
 
     // =========================================================================
-    // 3. CÁLCULOS EXACTOS (FÓRMULA EXCEL + PALETAS COMPLETAS, PARCIALES Y ABIERTAS)
+    // 4. CÁLCULOS (EXCEL + PALETAS COMPLETAS, PARCIALES, ABIERTAS Y PINOS SUELTOS)
     // =========================================================================
     function computeTabMetrics(tab) {
       const activeSheets = tab.sheets.slice(0, tab.mode);
@@ -538,6 +1548,9 @@
       let packedTrees = 0;
       let totalFullClosed = 0;
       let totalPartialClosed = 0;
+      let totalLooseTrees = 0;
+      let totalOpenUnits = 0;
+      let totalPartialUnits = 0;
 
       const sheetStats = activeSheets.map(s => {
         const q = parseCleanNumber(s.qnty);
@@ -553,54 +1566,77 @@
         const open = Math.max(0, parseInt(parseCleanNumber(s.open), 10) || 0);
         const partialPallets = Array.isArray(s.partialPallets) ? s.partialPallets : [];
         const partialUnits = partialPallets.reduce((sum, p) => sum + Math.max(0, parseInt(p.units, 10) || 0), 0);
+        const looseTrees = Math.max(0, parseInt(parseCleanNumber(s.looseTrees), 10) || 0);
 
         const totalUnits = closed * uPerP + partialUnits + open;
-        const trees = totalUnits * tPerU;
+        const trees = totalUnits * tPerU + looseTrees;
 
         meta100 = round2(meta100 + sheetMeta);
         packedTrees += trees;
         totalFullClosed += closed;
         totalPartialClosed += partialPallets.length;
+        totalLooseTrees += looseTrees;
+        totalOpenUnits += open;
+        totalPartialUnits += partialUnits;
 
         return {
           ...s, q, netAbs, signedNet, sheetMeta,
           tPerU, uPerP, tPerP, closed, open,
-          partialPallets, partialUnits, totalUnits, trees
+          partialPallets, partialUnits, looseTrees,
+          totalUnits, trees
         };
       });
 
-      const meta110 = round2(meta100 * 1.10);
+      const exactMode = Boolean(tab.exactMode);
+      const meta110 = exactMode ? meta100 : round2(meta100 * 1.10);
       const pct = meta100 > 0 ? (packedTrees / meta100) * 100 : 0;
       const remTrees100 = Math.max(0, round2(meta100 - packedTrees));
       const remTrees110 = Math.max(0, round2(meta110 - packedTrees));
-      const excess110 = Math.max(0, round2(packedTrees - meta110));
+      const excessLimit = Math.max(0, round2(packedTrees - meta110));
 
       return {
-        sheetStats, meta100, meta110, packedTrees, pct,
-        remTrees100, remTrees110, excess110,
-        totalFullClosed, totalPartialClosed
+        sheetStats, exactMode, meta100, meta110, packedTrees, pct,
+        remTrees100, remTrees110, excess110: excessLimit,
+        totalFullClosed, totalPartialClosed, totalLooseTrees,
+        totalOpenUnits, totalPartialUnits
       };
     }
 
+    // Construye texto resumen de "Hiciste X paletas + Y cajas..." para banner, historial y copiar
+    function buildTotalDonePhrase(tab, m) {
+      if (tab.mode === 1) {
+        return formatDoneBreakdown(m.sheetStats[0], tab.unit);
+      }
+      const parts = [];
+      let sumEqPallets = 0;
+      let sumRemUnits = 0;
+      m.sheetStats.forEach(s => {
+        sumEqPallets += Math.floor(s.totalUnits / s.uPerP);
+        sumRemUnits += s.totalUnits % s.uPerP;
+      });
+      if (sumEqPallets > 0) parts.push(`${sumEqPallets} ${sumEqPallets === 1 ? 'paleta' : 'paletas'}`);
+      if (sumRemUnits > 0) parts.push(`${sumRemUnits} ${getUnitWord(tab.unit, sumRemUnits)}`);
+      if (m.totalLooseTrees > 0) parts.push(`+${fmt(m.totalLooseTrees)} pinos en ${getUnitWord(tab.unit, 1)} parcial`);
+      return parts.length > 0 ? parts.join(' + ') : `0 paletas y 0 ${getUnitWord(tab.unit, 2)}`;
+    }
+
     // =========================================================================
-    // 4. NOTIFICACIONES TOAST
+    // 5. TOAST
     // =========================================================================
     function showToast(msg, allowUndo = false) {
       const el = document.getElementById('toast');
-      const msgEl = document.getElementById('toastMsg');
-      const undoBtn = document.getElementById('toastUndoBtn');
-      msgEl.textContent = msg;
-      undoBtn.classList.toggle('hidden', !allowUndo);
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastUndoBtn').classList.toggle('hidden', !allowUndo);
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => {
         el.classList.add('hidden');
-        undoBtn.classList.add('hidden');
+        document.getElementById('toastUndoBtn').classList.add('hidden');
       }, allowUndo ? 4500 : 2200);
     }
 
     // =========================================================================
-    // 5. RENDERIZADO COMPLETO Y ACTUALIZACIONES EN VIVO (SIN PERDER FOCO)
+    // 6. RENDERIZADO
     // =========================================================================
     function renderAll() {
       const tab = getTab();
@@ -627,23 +1663,15 @@
       const bar = document.getElementById('lineTabsBar');
       bar.innerHTML = state.tabs.map(t => {
         const active = t.id === state.activeTabId;
-        const cStyle = COLOR_STYLES[t.color] || COLOR_STYLES.ORANGE;
         const orderPreview = (t.orderName || 'Sin orden').trim();
         const modeTag = t.mode > 1 ? ` · S${t.mode}` : '';
         return `
-          <button type="button" onclick="switchTab('${t.id}')"
-            class="rounded-2xl px-2 py-2 text-left transition border active:scale-[0.98] ${
-              active
-                ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-                : 'bg-white text-gray-800 border-gray-200/90'
-            }">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-black truncate">${escapeHtml(t.lineName)}${modeTag}</span>
-              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${cStyle.dot}"></span>
+          <button type="button" onclick="switchTab('${t.id}')" class="line-tab ${active ? 'active' : ''}">
+            <div class="line-tab-head">
+              <span class="line-tab-name truncate">${escapeHtml(t.lineName)}${modeTag}</span>
+              <span class="color-dot dot-${t.color || 'ORANGE'}"></span>
             </div>
-            <div class="text-[10px] font-bold truncate mt-0.5 ${active ? 'text-gray-300' : 'text-gray-400'}">
-              ${escapeHtml(orderPreview)}
-            </div>
+            <div class="line-tab-sub truncate">${escapeHtml(orderPreview)}</div>
           </button>`;
       }).join('');
     }
@@ -655,35 +1683,39 @@
 
       [1, 2, 3].forEach(modeVal => {
         const btn = document.getElementById(`modeBtn-${modeVal}`);
-        const isActive = tab.mode === modeVal;
-        btn.className = `py-2 rounded-lg text-[11px] font-extrabold transition ${
-          isActive ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500'
-        }`;
+        btn.className = `seg-btn ${tab.mode === modeVal ? 'active' : ''}`;
       });
 
       ['cajas', 'bolsas'].forEach(u => {
         const btn = document.getElementById(`unitBtn-${u}`);
-        const isActive = tab.unit === u;
-        btn.className = `px-2.5 py-2 rounded-lg text-[11px] font-extrabold transition ${
-          isActive ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500'
-        }`;
+        btn.className = `seg-btn ${tab.unit === u ? 'active' : ''}`;
       });
+
+      document.getElementById('targetRuleBtn-flex').className = `seg-btn ${!tab.exactMode ? 'active' : ''}`;
+      document.getElementById('targetRuleBtn-exact').className = `seg-btn ${tab.exactMode ? 'active' : ''}`;
     }
 
     function renderLeaderCard(tab, m) {
-      const cStyle = COLOR_STYLES[tab.color] || COLOR_STYLES.ORANGE;
       document.getElementById('activeOrderBadge').textContent = (tab.orderName || tab.lineName).trim();
 
       const pill = document.getElementById('activeColorPill');
       pill.textContent = tab.symbol ? `${tab.color} · ${tab.symbol}` : tab.color;
-      pill.className = `px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide border ${cStyle.pill}`;
+      pill.className = `color-pill pill-${tab.color || 'ORANGE'}`;
+
+      document.getElementById('exactModeBadge').classList.toggle('hidden', !m.exactMode);
 
       document.getElementById('pctBig').textContent = `${fmt(m.pct, 1)}%`;
-      document.getElementById('treesPackedSmall').textContent = `${fmt(m.packedTrees)} árb.`;
+      document.getElementById('treesPackedSmall').textContent = `${fmt(m.packedTrees)} pinos`;
       document.getElementById('meta100Val').textContent = fmtAuto(m.meta100);
       document.getElementById('meta110Val').textContent = fmtAuto(m.meta110);
 
-      // Total de paletas que exige la meta completa (100% y 110%)
+      // Ajuste visual de metas si es Meta Exacta (oculta caja de 110%)
+      const m100Box = document.getElementById('meta100Box');
+      const m110Box = document.getElementById('meta110Box');
+      document.getElementById('meta100Title').textContent = m.exactMode ? 'Meta Exacta (100%)' : 'Meta Mínima (100%)';
+      m100Box.classList.toggle('meta-box-full', m.exactMode);
+      m110Box.classList.toggle('hidden', m.exactMode);
+
       const m100PEl = document.getElementById('meta100Pallets');
       const m110PEl = document.getElementById('meta110Pallets');
       if (m.meta100 <= 0) {
@@ -691,17 +1723,19 @@
         m110PEl.textContent = 'Sin meta';
       } else if (tab.mode === 1) {
         const s0 = m.sheetStats[0];
-        const totU100 = Math.ceil(m.meta100 / s0.tPerU);
-        const totU110 = Math.floor(m.meta110 / s0.tPerU);
-        m100PEl.textContent = `Total: ${formatPalletsUnitsLong(totU100, s0.uPerP, tab.unit)}`;
-        m110PEl.textContent = `Total: ${formatPalletsUnitsLong(totU110, s0.uPerP, tab.unit)}`;
+        if (m.exactMode) {
+          m100PEl.textContent = `Exacto: ${formatExactTreesBreakdown(m.meta100, s0.tPerU, s0.uPerP, tab.unit)}`;
+        } else {
+          const totU100 = Math.ceil(m.meta100 / s0.tPerU);
+          const totU110 = Math.floor(m.meta110 / s0.tPerU);
+          m100PEl.textContent = `Total: ${formatPalletsUnitsLong(totU100, s0.uPerP, tab.unit)}`;
+          m110PEl.textContent = `Total: ${formatPalletsUnitsLong(totU110, s0.uPerP, tab.unit)}`;
+        }
       } else {
         const p100List = m.sheetStats.map(s => m.meta100 / s.tPerP);
         const p110List = m.sheetStats.map(s => m.meta110 / s.tPerP);
-        const min100 = Math.min(...p100List);
-        const max100 = Math.max(...p100List);
-        const min110 = Math.min(...p110List);
-        const max110 = Math.max(...p110List);
+        const min100 = Math.min(...p100List), max100 = Math.max(...p100List);
+        const min110 = Math.min(...p110List), max110 = Math.max(...p110List);
         m100PEl.textContent = Math.abs(max100 - min100) > 0.05
           ? `Total: ${fmt(min100, 1)} a ${fmt(max100, 1)} paletas`
           : `Total: ${fmt(min100, 1)} paletas`;
@@ -710,91 +1744,150 @@
           : `Total: ${fmt(min110, 1)} paletas`;
       }
 
-      // Barra y Semáforo
+      // Barra de progreso y marcas
       const bar = document.getElementById('progressBar');
       const statusEl = document.getElementById('statusSubtitle');
-      const visualPct = m.meta100 > 0 ? Math.min(100, (m.pct / 115) * 100) : 0;
+      const maxScale = m.exactMode ? 105 : 115;
+      const pos100 = (100 / maxScale) * 100;
+      document.getElementById('marker100').style.left = `${pos100}%`;
+      document.getElementById('lbl100').style.left = `${pos100}%`;
+      document.getElementById('marker110').classList.toggle('hidden', m.exactMode);
+      document.getElementById('lbl110').classList.toggle('hidden', m.exactMode);
+
+      const visualPct = m.meta100 > 0 ? Math.min(100, (m.pct / maxScale) * 100) : 0;
       bar.style.width = `${visualPct}%`;
 
-      bar.classList.remove('bg-blue-600', 'bg-emerald-500', 'bg-red-600', 'bg-gray-400');
+      bar.className = 'progress-fill';
+      const isCompleted = m.meta100 > 0 && m.packedTrees >= m.meta100 && m.packedTrees <= m.meta110;
+      const isOver = m.meta100 > 0 && m.packedTrees > m.meta110;
+
       if (m.meta100 <= 0) {
-        bar.classList.add('bg-gray-400');
+        bar.classList.add('bg-fill-gray');
         statusEl.textContent = 'Ingresa QNTY abajo para calcular metas';
-        statusEl.className = 'text-xs font-bold mt-1 text-gray-500';
-      } else if (m.packedTrees > m.meta110) {
-        bar.classList.add('bg-red-600');
-        statusEl.textContent = `🚨 PASADO DEL 110% (+${fmt(Math.ceil(m.excess110))} árboles)`;
-        statusEl.className = 'text-xs font-black mt-1 text-red-600';
-      } else if (m.packedTrees >= m.meta100) {
-        bar.classList.add('bg-emerald-500');
-        statusEl.textContent = '✅ ZONA SEGURA (100%–110%) — Ya puedes parar';
-        statusEl.className = 'text-xs font-black mt-1 text-emerald-700';
+        statusEl.className = 'status-sub text-muted';
+      } else if (isOver) {
+        bar.classList.add('bg-fill-red');
+        const limitLabel = m.exactMode ? '100% EXACTO' : '110%';
+        statusEl.textContent = `🚨 PASADO DEL ${limitLabel} (+${fmt(Math.ceil(m.excess110))} pinos)`;
+        statusEl.className = 'status-sub text-red';
+      } else if (isCompleted) {
+        bar.classList.add('bg-fill-green');
+        statusEl.textContent = m.exactMode
+          ? '🎯 ¡META EXACTA COMPLETADA! (100.0%)'
+          : '✅ ¡ORDEN COMPLETADA! (Zona segura 100%–110%)';
+        statusEl.className = 'status-sub text-green';
       } else {
-        bar.classList.add('bg-blue-600');
-        statusEl.textContent = '🔵 En progreso — aún falta para llegar al 100%';
-        statusEl.className = 'text-xs font-extrabold mt-1 text-blue-700';
+        bar.classList.add('bg-fill-blue');
+        statusEl.textContent = m.exactMode
+          ? '🔵 En progreso hacia la meta exacta (100%)'
+          : '🔵 En progreso — aún falta para llegar al 100%';
+        statusEl.className = 'status-sub text-blue';
       }
 
-      // Respuesta directa para líderes
+      // Banner destacado: Resumen claro de LO QUE HICISTE (ej. "Hiciste: 19 paletas + 4 cajas")
+      const doneBanner = document.getElementById('doneSummaryBanner');
+      const totalDonePhrase = buildTotalDonePhrase(tab, m);
+      doneBanner.className = `done-banner tabular ${isCompleted ? 'completed' : isOver ? 'over' : ''}`;
+
+      let doneKicker = '📦 Llevas hecho hasta ahora';
+      if (isCompleted) doneKicker = '🎉 Orden completada — Esto fue lo que hiciste';
+      else if (isOver) doneKicker = '⚠️ Resumen actual (pasado del tope)';
+
+      let doneSubLines = [];
+      if (tab.mode === 1) {
+        const s0 = m.sheetStats[0];
+        const bits = [`${s0.closed} cerradas`];
+        if (s0.partialPallets.length > 0) bits.push(`${s0.partialPallets.length} parcial(es) (${s0.partialUnits} ${getUnitWord(tab.unit, s0.partialUnits)})`);
+        if (s0.open > 0) bits.push(`${s0.open} ${getUnitWord(tab.unit, s0.open)} abiertas`);
+        if (s0.looseTrees > 0) bits.push(`${fmt(s0.looseTrees)} pinos en ${getUnitWord(tab.unit, 1)} incompleta`);
+        doneSubLines.push(`${fmt(m.packedTrees)} pinos totales · ${bits.join(' · ')}`);
+      } else {
+        const perSize = m.sheetStats.map(s => `${escapeHtml(s.name)}: ${formatDoneBreakdown(s, tab.unit)}`).join(' | ');
+        doneSubLines.push(`${fmt(m.packedTrees)} pinos · ${perSize}`);
+      }
+
+      doneBanner.innerHTML = `
+        <div class="done-banner-kicker">
+          <span>${doneKicker}</span>
+          <span>${fmt(m.pct, 1)}%</span>
+        </div>
+        <div class="done-banner-main">Hiciste: ${escapeHtml(totalDonePhrase)}</div>
+        <div class="done-banner-sub">${doneSubLines.join('<br>')}</div>
+      `;
+
+      // Respuesta directa para líderes (Paletas + Cajas faltantes)
       const area = document.getElementById('leaderAnswerArea');
       if (m.meta100 <= 0) {
         area.innerHTML = '';
         return;
       }
 
-      const closedSummaryLine = m.totalPartialClosed > 0
-        ? `<div class="text-[11px] font-bold text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 flex items-center justify-between tabular">
-            <span>Paletas cerradas:</span>
-            <span class="font-black text-gray-900">${m.totalFullClosed} completas + ${m.totalPartialClosed} ${m.totalPartialClosed === 1 ? 'parcial' : 'parciales'}</span>
-          </div>`
-        : '';
-
       if (tab.mode === 1) {
         const s = m.sheetStats[0];
         const unitsRem100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
         const unitsRem110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
-        const unitsOver110 = m.excess110 > 0 ? Math.ceil(m.excess110 / s.tPerU) : 0;
-        const decPallets100 = unitsRem100 / s.uPerP;
-        const decPallets110 = unitsRem110 / s.uPerP;
+        const unitsOver = m.excess110 > 0 ? Math.ceil(m.excess110 / s.tPerU) : 0;
+        const exactRem100 = formatExactTreesBreakdown(m.remTrees100, s.tPerU, s.uPerP, tab.unit);
+        const hasPartialBoxRem = m.remTrees100 > 0 && (Math.ceil(m.remTrees100) % s.tPerU !== 0);
 
-        area.innerHTML = `
-          ${closedSummaryLine}
-          <div class="grid grid-cols-2 gap-2 tabular">
-            <div class="rounded-2xl p-3 border ${unitsRem100 === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200'}">
-              <div class="text-[10px] font-extrabold uppercase ${unitsRem100 === 0 ? 'text-emerald-700' : 'text-blue-700'}">Paletas p/ llegar al 100%</div>
-              <div class="text-base font-black text-gray-900 mt-0.5 leading-tight">
-                ${unitsRem100 === 0 ? '¡Meta lista! ✓' : formatPalletsUnitsLong(unitsRem100, s.uPerP, tab.unit)}
+        if (m.exactMode) {
+          area.innerHTML = `
+            <div class="ans-box tabular ${isOver ? 'ans-red' : m.remTrees100 === 0 ? 'ans-green' : 'ans-purple'}">
+              <div class="kicker ${isOver ? 'text-red' : m.remTrees100 === 0 ? 'text-green' : 'text-purple'}">
+                ${isOver ? 'Excedido de la meta exacta' : 'Falta exacto para 100%'}
               </div>
-              <div class="text-[11px] font-bold text-gray-500 mt-1 leading-tight">
-                ${unitsRem100 === 0
-                  ? 'Ya cumpliste el 100%'
-                  : `${fmt(decPallets100, 2)} paletas · ${fmt(unitsRem100)} ${getUnitWord(tab.unit, unitsRem100)}`}
+              <div class="ans-main ${isOver ? 'text-red' : ''}">
+                ${isOver
+                  ? `Te pasaste por ${fmt(Math.ceil(m.excess110))} pinos`
+                  : m.remTrees100 === 0
+                    ? '¡Exacto! 0 pinos restantes ✓'
+                    : exactRem100}
               </div>
-            </div>
-            <div class="rounded-2xl p-3 border ${m.excess110 > 0 ? 'bg-red-50 border-red-300' : 'bg-amber-50/80 border-amber-200'}">
-              <div class="text-[10px] font-extrabold uppercase ${m.excess110 > 0 ? 'text-red-700' : 'text-amber-800'}">
-                ${m.excess110 > 0 ? 'Excedido del 110%' : 'Paletas hasta 110%'}
+              <div class="ans-sub">
+                ${isOver
+                  ? `Retira ${formatExactTreesBreakdown(m.excess110, s.tPerU, s.uPerP, tab.unit)} para quedar en ${fmtAuto(m.meta100)}`
+                  : m.remTrees100 === 0
+                    ? `Llegaste exactamente a ${fmtAuto(m.meta100)} pinos`
+                    : `${fmt(Math.ceil(m.remTrees100))} pinos faltantes (${fmt(m.remTrees100 / s.tPerP, 2)} paletas)`}
               </div>
-              <div class="text-base font-black ${m.excess110 > 0 ? 'text-red-700' : 'text-gray-900'} mt-0.5 leading-tight">
-                ${m.excess110 > 0
-                  ? `+${formatPalletsUnitsLong(unitsOver110, s.uPerP, tab.unit)}`
-                  : (unitsRem110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(unitsRem110, s.uPerP, tab.unit))}
+            </div>`;
+        } else {
+          const decPallets100 = unitsRem100 / s.uPerP;
+          const decPallets110 = unitsRem110 / s.uPerP;
+          area.innerHTML = `
+            <div class="grid-2 tabular">
+              <div class="ans-box ${unitsRem100 === 0 ? 'ans-green' : 'ans-blue'}">
+                <div class="kicker ${unitsRem100 === 0 ? 'text-green' : 'text-blue'}">Faltan p/ 100%</div>
+                <div class="ans-main">
+                  ${unitsRem100 === 0 ? '¡Meta lista! ✓' : formatPalletsUnitsLong(unitsRem100, s.uPerP, tab.unit)}
+                </div>
+                <div class="ans-sub">
+                  ${unitsRem100 === 0
+                    ? 'Ya cumpliste el 100%'
+                    : `${fmt(decPallets100, 2)} paletas · ${fmt(unitsRem100)} ${getUnitWord(tab.unit, unitsRem100)}${hasPartialBoxRem ? `<br><span class="text-purple">Exacto: ${exactRem100}</span>` : ''}`}
+                </div>
               </div>
-              <div class="text-[11px] font-bold text-gray-500 mt-1 leading-tight">
-                ${m.excess110 > 0
-                  ? `+${fmt(Math.ceil(m.excess110))} árb. extra`
-                  : `${fmt(decPallets110, 2)} paletas · ${fmt(unitsRem110)} ${getUnitWord(tab.unit, unitsRem110)} máx.`}
+              <div class="ans-box ${isOver ? 'ans-red' : 'ans-amber'}">
+                <div class="kicker ${isOver ? 'text-red' : 'text-amber'}">${isOver ? 'Excedido 110%' : 'Hasta tope 110%'}</div>
+                <div class="ans-main ${isOver ? 'text-red' : ''}">
+                  ${isOver
+                    ? `+${formatPalletsUnitsLong(unitsOver, s.uPerP, tab.unit)}`
+                    : (unitsRem110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(unitsRem110, s.uPerP, tab.unit))}
+                </div>
+                <div class="ans-sub">
+                  ${isOver
+                    ? `+${fmt(Math.ceil(m.excess110))} pinos extra`
+                    : `${fmt(decPallets110, 2)} paletas · ${fmt(unitsRem110)} ${getUnitWord(tab.unit, unitsRem110)} máx.`}
+                </div>
               </div>
-            </div>
-          </div>`;
+            </div>`;
+        }
       } else {
-        // MODO SORTEO (2 o 3 tamaños): muestra rango estimado en paletas + desglose completo por tamaño
+        // MODO SORTEO (2 o 3 tamaños)
         const remP100List = m.sheetStats.map(s => m.remTrees100 / s.tPerP);
         const remP110List = m.sheetStats.map(s => m.remTrees110 / s.tPerP);
-        const minRem100 = Math.min(...remP100List);
-        const maxRem100 = Math.max(...remP100List);
-        const minRem110 = Math.min(...remP110List);
-        const maxRem110 = Math.max(...remP110List);
+        const minRem100 = Math.min(...remP100List), maxRem100 = Math.max(...remP100List);
+        const minRem110 = Math.min(...remP110List), maxRem110 = Math.max(...remP110List);
 
         const rangeText100 = m.remTrees100 === 0
           ? '¡Meta lista! ✓'
@@ -802,8 +1895,8 @@
               ? `${fmt(minRem100, 1)} a ${fmt(maxRem100, 1)} paletas`
               : `${fmt(minRem100, 1)} paletas`);
 
-        const rangeText110 = m.excess110 > 0
-          ? `+${fmt(Math.ceil(m.excess110))} árb.`
+        const rangeText110 = isOver
+          ? `+${fmt(Math.ceil(m.excess110))} pinos`
           : (m.remTrees110 === 0
               ? 'Tope exacto'
               : (Math.abs(maxRem110 - minRem110) > 0.05
@@ -813,45 +1906,43 @@
         const breakdownRows = m.sheetStats.map(s => {
           const u100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
           const u110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+          const exactTxt = formatExactTreesBreakdown(m.remTrees100, s.tPerU, s.uPerP, tab.unit);
           return `
-            <div class="py-2 border-t border-gray-200/70 space-y-1 tabular">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="font-extrabold text-gray-900 truncate">${escapeHtml(s.name)}</span>
-                <span class="text-[10px] font-bold text-gray-400 shrink-0">${fmt(s.tPerU)}/${getUnitWord(tab.unit, 1)} · ${fmt(s.tPerP)}/paleta</span>
+            <div class="sorteo-item tabular">
+              <div class="row-between" style="font-size:11px;">
+                <b class="truncate">${escapeHtml(s.name)}</b>
+                <span style="font-size:10px; font-weight:700; color:var(--text-soft); flex-shrink:0;">${fmt(s.tPerU)}/${getUnitWord(tab.unit, 1)} · ${fmt(s.tPerP)}/paleta</span>
               </div>
-              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                <div class="rounded-lg bg-white border border-blue-100 px-2 py-1">
-                  <span class="text-[9px] font-extrabold uppercase text-blue-600 block">Para 100%</span>
-                  <span class="font-black text-gray-900">${u100 === 0 ? '¡Listo! ✓' : formatPalletsUnitsLong(u100, s.uPerP, tab.unit)}</span>
+              <div class="${m.exactMode ? '' : 'grid-2'}">
+                <div class="sorteo-mini" style="border-color:var(--blue-border);">
+                  <span class="kicker text-blue" style="font-size:9px; display:block;">${m.exactMode ? 'Exacto para 100%' : 'Para 100%'}</span>
+                  <b>${m.remTrees100 === 0 ? '¡Listo! ✓' : (m.exactMode ? exactTxt : formatPalletsUnitsLong(u100, s.uPerP, tab.unit))}</b>
                 </div>
-                <div class="rounded-lg bg-white border ${m.excess110 > 0 ? 'border-red-200' : 'border-amber-100'} px-2 py-1">
-                  <span class="text-[9px] font-extrabold uppercase ${m.excess110 > 0 ? 'text-red-600' : 'text-amber-700'} block">Hasta 110%</span>
-                  <span class="font-black ${m.excess110 > 0 ? 'text-red-600' : 'text-gray-900'}">${m.excess110 > 0 ? 'PASADO' : (u110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit))}</span>
-                </div>
+                ${m.exactMode ? '' : `
+                  <div class="sorteo-mini" style="border-color:${isOver ? 'var(--red-border)' : 'var(--amber-border)'};">
+                    <span class="kicker ${isOver ? 'text-red' : 'text-amber'}" style="font-size:9px; display:block;">Hasta 110%</span>
+                    <b class="${isOver ? 'text-red' : ''}">${isOver ? 'PASADO' : (u110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit))}</b>
+                  </div>`}
               </div>
             </div>`;
         }).join('');
 
         area.innerHTML = `
-          ${closedSummaryLine}
-          <div class="grid grid-cols-2 gap-2 tabular">
-            <div class="rounded-2xl p-2.5 border ${m.remTrees100 === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200'}">
-              <div class="text-[10px] font-extrabold uppercase ${m.remTrees100 === 0 ? 'text-emerald-700' : 'text-blue-700'}">Paletas p/ 100%</div>
-              <div class="text-base font-black text-gray-900 mt-0.5 leading-tight">${rangeText100}</div>
-              <div class="text-[11px] font-bold text-gray-500 mt-0.5">${m.remTrees100 === 0 ? 'Meta alcanzada' : `${fmt(Math.ceil(m.remTrees100))} árb.`}</div>
+          <div class="${m.exactMode ? '' : 'grid-2'} tabular">
+            <div class="ans-box ${m.remTrees100 === 0 ? 'ans-green' : m.exactMode ? 'ans-purple' : 'ans-blue'}">
+              <div class="kicker ${m.remTrees100 === 0 ? 'text-green' : m.exactMode ? 'text-purple' : 'text-blue'}">${m.exactMode ? 'Falta exacto p/ 100%' : 'Paletas p/ 100%'}</div>
+              <div class="ans-main">${rangeText100}</div>
+              <div class="ans-sub">${m.remTrees100 === 0 ? 'Meta alcanzada' : `${fmt(Math.ceil(m.remTrees100))} pinos`}</div>
             </div>
-            <div class="rounded-2xl p-2.5 border ${m.excess110 > 0 ? 'bg-red-50 border-red-300' : 'bg-amber-50/80 border-amber-200'}">
-              <div class="text-[10px] font-extrabold uppercase ${m.excess110 > 0 ? 'text-red-700' : 'text-amber-800'}">
-                ${m.excess110 > 0 ? 'Excedido 110%' : 'Paletas hasta 110%'}
-              </div>
-              <div class="text-base font-black ${m.excess110 > 0 ? 'text-red-700' : 'text-gray-900'} mt-0.5 leading-tight">${rangeText110}</div>
-              <div class="text-[11px] font-bold text-gray-500 mt-0.5">${m.excess110 > 0 ? 'Sobre el límite' : `${fmt(Math.floor(m.remTrees110))} árb. máx.`}</div>
-            </div>
+            ${m.exactMode ? '' : `
+              <div class="ans-box ${isOver ? 'ans-red' : 'ans-amber'}">
+                <div class="kicker ${isOver ? 'text-red' : 'text-amber'}">${isOver ? 'Excedido 110%' : 'Paletas hasta 110%'}</div>
+                <div class="ans-main ${isOver ? 'text-red' : ''}">${rangeText110}</div>
+                <div class="ans-sub">${isOver ? 'Sobre el límite' : `${fmt(Math.floor(m.remTrees110))} pinos máx.`}</div>
+              </div>`}
           </div>
-          <div class="rounded-2xl bg-gray-50 border border-gray-200/80 px-3 py-2">
-            <div class="text-[10px] font-extrabold uppercase text-gray-500 pb-1">
-              Paletas faltantes si completan con cada tamaño
-            </div>
+          <div class="sorteo-panel">
+            <div class="kicker" style="padding-bottom:6px; color:var(--text-muted);">Si completan con cada tamaño</div>
             ${breakdownRows}
           </div>`;
       }
@@ -861,33 +1952,50 @@
       if (m.meta100 <= 0) return '';
       const u100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
       const u110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+
+      if (m.exactMode) {
+        const txt = m.excess110 > 0
+          ? `🚨 Pasado por ${fmt(Math.ceil(m.excess110))} pinos`
+          : (m.remTrees100 === 0 ? '🎯 ¡Exacto 100% listo! ✓' : formatExactTreesBreakdown(m.remTrees100, s.tPerU, s.uPerP, tab.unit));
+        return `
+          <div class="rem-strip single tabular">
+            <div class="rem-pill ${m.excess110 > 0 ? 'ans-red text-red' : m.remTrees100 === 0 ? 'ans-green text-green' : 'ans-purple text-purple'}">
+              <span class="rem-pill-k">Faltan exactos p/ 100%</span>
+              <span class="rem-pill-v">${txt}</span>
+            </div>
+          </div>`;
+      }
+
       const label100 = u100 === 0 ? '¡Listo! ✓' : formatPalletsUnitsLong(u100, s.uPerP, tab.unit);
       const label110 = m.excess110 > 0
         ? '🚨 Pasado'
         : (u110 === 0 ? 'Tope exacto' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit));
 
       return `
-        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-gray-100 text-[11px] tabular">
-          <div class="rounded-xl px-2.5 py-1.5 ${u100 === 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50/70 text-blue-900'}">
-            <span class="block text-[9px] font-extrabold uppercase opacity-75">Faltan p/ 100%</span>
-            <span class="font-black">${label100}</span>
+        <div class="rem-strip tabular">
+          <div class="rem-pill ${u100 === 0 ? 'ans-green text-green' : 'ans-blue text-blue'}">
+            <span class="rem-pill-k">Faltan p/ 100%</span>
+            <span class="rem-pill-v">${label100}</span>
           </div>
-          <div class="rounded-xl px-2.5 py-1.5 ${m.excess110 > 0 ? 'bg-red-50 text-red-700' : 'bg-amber-50/80 text-amber-950'}">
-            <span class="block text-[9px] font-extrabold uppercase opacity-75">Faltan p/ 110%</span>
-            <span class="font-black">${label110}</span>
+          <div class="rem-pill ${m.excess110 > 0 ? 'ans-red text-red' : 'ans-amber text-amber'}">
+            <span class="rem-pill-k">Faltan p/ 110%</span>
+            <span class="rem-pill-v">${label110}</span>
           </div>
         </div>`;
     }
 
-    function getSheetPalletsPreviewHtml(s, unit) {
+    function getSheetPalletsPreviewHtml(s, unit, exactMode) {
       if (s.sheetMeta <= 0) {
-        return `<span class="text-gray-400">Ingresa QNTY para ver total de paletas de esta hoja</span>`;
+        return `<span class="text-muted">Ingresa QNTY para ver total de paletas de esta hoja</span>`;
+      }
+      if (exactMode) {
+        return `<span>Exacto 100%: <b>${formatExactTreesBreakdown(s.sheetMeta, s.tPerU, s.uPerP, unit)}</b></span>`;
       }
       const u100 = Math.ceil(s.sheetMeta / s.tPerU);
       const u110 = Math.floor(round2(s.sheetMeta * 1.10) / s.tPerU);
       return `
-        <span>100%: <b class="text-gray-900">${formatPalletsUnitsLong(u100, s.uPerP, unit)}</b> (${fmt(u100)} ${getUnitWord(unit, u100)})</span>
-        <span>110%: <b class="text-amber-800">${formatPalletsUnitsLong(u110, s.uPerP, unit)}</b></span>`;
+        <span>100%: <b>${formatPalletsUnitsLong(u100, s.uPerP, unit)}</b> (${fmt(u100)} ${getUnitWord(unit, u100)})</span>
+        <span>110%: <b class="text-amber">${formatPalletsUnitsLong(u110, s.uPerP, unit)}</b></span>`;
     }
 
     function getOpenHelperText(open, uPerP, unit) {
@@ -908,41 +2016,50 @@
         return {
           disabled: false,
           label: `✓ Cerrar 1 paleta completa (−${uPerP} ${unitPlural} → +1 paleta)`,
-          cls: 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 active:scale-[0.98]'
+          cls: 'close-full'
         };
       }
       if (open > 0) {
         return {
           disabled: false,
           label: `⚡ Cerrar paleta parcial (${open} ${getUnitWord(unit, open)})`,
-          cls: 'bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 active:scale-[0.98]'
+          cls: 'close-partial'
         };
       }
       return {
         disabled: true,
         label: `Cerrar paleta (sin ${unitPlural} abiertas)`,
-        cls: 'bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed'
+        cls: 'close-disabled'
       };
+    }
+
+    function getExactFillBtnHtml(idx, m, s) {
+      const rem = Math.ceil(m.remTrees100);
+      if (rem > 0 && rem < s.tPerU) {
+        return `<button type="button" onclick="fillExactLooseTrees(${idx}, ${rem})" class="exact-fill-btn">+${fmt(rem)} exactos</button>`;
+      }
+      return '';
     }
 
     function renderCounters(tab, m) {
       const container = document.getElementById('countersContainer');
       const stepSmall = tab.unit === 'bolsas' ? 2 : 6;
       const stepBig = tab.unit === 'bolsas' ? 6 : 12;
+      const unitSing = getUnitWord(tab.unit, 1);
 
       container.innerHTML = m.sheetStats.map((s, idx) => {
         const openHelper = getOpenHelperText(s.open, s.uPerP, tab.unit);
         const btnProps = getCloseBtnProps(s.open, s.uPerP, tab.unit);
+        const exactFillHtml = getExactFillBtnHtml(idx, m, s);
 
         const partialChipsHtml = s.partialPallets.length > 0
-          ? `<div class="pt-2 border-t border-gray-100 space-y-1.5">
-              <div class="text-[11px] font-extrabold text-amber-800 uppercase tracking-wide">Paletas parciales cerradas (${s.partialPallets.length})</div>
-              <div class="flex flex-wrap gap-1.5">
+          ? `<div style="padding-top:8px; border-top:1px solid var(--border-soft);">
+              <div class="kicker text-amber">Paletas parciales cerradas (${s.partialPallets.length})</div>
+              <div class="chips-wrap">
                 ${s.partialPallets.map((p, pIdx) => `
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-extrabold text-amber-950 tabular">
-                    <span>Parcial #${pIdx + 1}: ${p.units} ${getUnitWord(tab.unit, p.units)} (${fmt(p.units * s.tPerU)} árb.)</span>
-                    <button type="button" onclick="removePartialPallet(${idx}, '${escapeHtml(p.id)}')" aria-label="Eliminar parcial"
-                      class="w-5 h-5 rounded-full bg-amber-200/80 hover:bg-red-500 hover:text-white text-amber-900 flex items-center justify-center text-[11px] font-black transition">✕</button>
+                  <span class="partial-chip tabular">
+                    <span>Parcial #${pIdx + 1}: ${p.units} ${getUnitWord(tab.unit, p.units)} (${fmt(p.units * s.tPerU)} pinos)</span>
+                    <button type="button" onclick="removePartialPallet(${idx}, '${escapeHtml(p.id)}')" aria-label="Eliminar parcial" class="chip-del">✕</button>
                   </span>
                 `).join('')}
               </div>
@@ -950,70 +2067,81 @@
           : '';
 
         return `
-          <div class="bg-white rounded-3xl shadow-sm border border-gray-200/90 p-3.5 space-y-3">
-            <!-- Encabezado del contador -->
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100">
-              <div class="min-w-0">
-                <div id="counterTitle-${idx}" class="text-sm font-black text-gray-900 truncate">${tab.mode > 1 ? escapeHtml(s.name) : 'Conteo en Piso'}</div>
-                <div id="counterSub-${idx}" class="text-[11px] font-bold text-gray-400 tabular">${s.uPerP} × ${fmt(s.tPerU)} = ${fmt(s.tPerP)} / paleta</div>
+          <div class="card">
+            <div class="counter-head">
+              <div style="min-width:0;">
+                <div id="counterTitle-${idx}" class="counter-title truncate">${tab.mode > 1 ? escapeHtml(s.name) : 'Conteo en Piso'}</div>
+                <div id="counterSub-${idx}" class="counter-sub tabular">${s.uPerP} × ${fmt(s.tPerU)} = ${fmt(s.tPerP)} / paleta</div>
               </div>
-              <div class="text-right tabular shrink-0">
-                <div id="counterTrees-${idx}" class="text-base font-black text-emerald-700">${fmt(s.trees)}</div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase">árboles</div>
+              <div style="text-align:right; flex-shrink:0;" class="tabular">
+                <div id="counterTrees-${idx}" class="counter-trees">${fmt(s.trees)}</div>
+                <div class="kicker">pinos</div>
               </div>
             </div>
 
             <!-- Bloque A: Paletas cerradas -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-gray-600">🟩 Paletas cerradas (tarjetas verdes)</span>
-                <button type="button" onclick="openPartialModal(${idx})"
-                  class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-extrabold active:scale-95 transition">
-                  + Parcial
-                </button>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="row-between">
+                <span style="font-size:12px; font-weight:800; color:#4B5563;">🟩 Paletas cerradas (tarjetas verdes)</span>
+                <button type="button" onclick="openPartialModal(${idx})" class="pill-btn-amber">+ Parcial</button>
               </div>
-              <div class="grid grid-cols-3 gap-2 items-center">
-                <button type="button" onclick="stepCounter(${idx}, 'closed', -1)"
-                  class="h-12 rounded-xl bg-gray-100 text-gray-800 text-xl font-black active:scale-95 transition">−1</button>
+              <div class="grid-3">
+                <button type="button" onclick="stepCounter(${idx}, 'closed', -1)" class="step-btn btn-gray">−1</button>
                 <input id="closedInput-${idx}" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
                   value="${formatLiveNumeric(s.closed, false) || '0'}"
                   oninput="handleNumericInput(this, ${idx}, 'closed', false)"
-                  class="h-12 w-full text-center rounded-xl bg-emerald-50 border border-emerald-200 text-xl font-black text-emerald-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                <button type="button" onclick="stepCounter(${idx}, 'closed', 1)"
-                  class="h-12 rounded-xl bg-emerald-600 text-white text-xl font-black shadow-sm active:scale-95 transition">+1</button>
+                  class="input-ctrl input-green input-center input-xl tabular" />
+                <button type="button" onclick="stepCounter(${idx}, 'closed', 1)" class="step-btn btn-green">+1</button>
               </div>
             </div>
 
-            <!-- Chips de paletas parciales -->
             ${partialChipsHtml}
 
-            <!-- Bloque B: Cajas / Bolsas abiertas en piso -->
-            <div class="space-y-2 pt-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-gray-600">📦 ${tab.unit === 'bolsas' ? 'Bolsas' : 'Cajas'} abiertas</span>
-                <span id="counterOpenHelper-${idx}" class="text-[11px] font-bold text-blue-700 text-right">${openHelper}</span>
+            <!-- Bloque B: Cajas / Bolsas abiertas -->
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div class="row-between">
+                <span style="font-size:12px; font-weight:800; color:#4B5563;">📦 ${tab.unit === 'bolsas' ? 'Bolsas' : 'Cajas'} abiertas</span>
+                <span id="counterOpenHelper-${idx}" style="font-size:11px; font-weight:700; text-align:right;" class="text-blue">${openHelper}</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div style="display:flex; align-items:center; gap:8px;">
                 <input id="openInput-${idx}" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
                   value="${formatLiveNumeric(s.open, false) || '0'}"
                   oninput="handleNumericInput(this, ${idx}, 'open', false)"
-                  class="w-20 h-12 text-center rounded-xl bg-blue-50 border border-blue-200 text-lg font-black text-blue-900 tabular shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <div class="flex-1 grid grid-cols-4 gap-1.5">
-                  <button type="button" onclick="stepCounter(${idx}, 'open', -1)" class="h-12 rounded-xl bg-gray-100 text-gray-800 text-sm font-black active:scale-95 transition">−1</button>
-                  <button type="button" onclick="stepCounter(${idx}, 'open', 1)" class="h-12 rounded-xl bg-blue-100 text-blue-900 text-sm font-black active:scale-95 transition">+1</button>
-                  <button type="button" onclick="stepCounter(${idx}, 'open', ${stepSmall})" class="h-12 rounded-xl bg-blue-100 text-blue-900 text-sm font-black active:scale-95 transition">+${stepSmall}</button>
-                  <button type="button" onclick="stepCounter(${idx}, 'open', ${stepBig})" class="h-12 rounded-xl bg-blue-600 text-white text-sm font-black active:scale-95 transition">+${stepBig}</button>
+                  class="input-ctrl input-blue input-center input-lg tabular" style="width:78px; height:48px; flex-shrink:0;" />
+                <div class="grid-4" style="flex:1;">
+                  <button type="button" onclick="stepCounter(${idx}, 'open', -1)" class="step-btn btn-gray" style="font-size:14px;">−1</button>
+                  <button type="button" onclick="stepCounter(${idx}, 'open', 1)" class="step-btn btn-blue-soft">+1</button>
+                  <button type="button" onclick="stepCounter(${idx}, 'open', ${stepSmall})" class="step-btn btn-blue-soft">+${stepSmall}</button>
+                  <button type="button" onclick="stepCounter(${idx}, 'open', ${stepBig})" class="step-btn btn-blue">+${stepBig}</button>
                 </div>
               </div>
 
-              <!-- Botón inteligente para cerrar paleta completa o parcial -->
               <button id="closeBtn-${idx}" type="button" onclick="smartClosePallet(${idx})" ${btnProps.disabled ? 'disabled' : ''}
-                class="w-full py-3 px-3 rounded-xl text-xs font-black transition ${btnProps.cls}">
+                class="close-pallet-btn ${btnProps.cls}">
                 ${btnProps.label}
               </button>
             </div>
 
-            <!-- Resumen rápido de paletas faltantes en esta tarjeta -->
+            <!-- Bloque C: Pinos sueltos en 1 caja/bolsa incompleta (para órdenes exactas) -->
+            <div class="loose-box">
+              <div class="row-between">
+                <span style="font-size:11px; font-weight:900;" class="text-purple">🌱 Pinos en ${unitSing} incompleta (opcional)</span>
+                <span id="exactFillSlot-${idx}">${exactFillHtml}</span>
+              </div>
+              <div class="loose-row">
+                <input id="looseInput-${idx}" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
+                  placeholder="Ej. 130 pinos"
+                  value="${s.looseTrees > 0 ? formatLiveNumeric(s.looseTrees, false) : ''}"
+                  oninput="handleNumericInput(this, ${idx}, 'looseTrees', false)"
+                  class="input-ctrl input-white input-lg tabular" style="flex:1; border-color:var(--purple-border); color:var(--purple-dark);" />
+                <button type="button" onclick="clearLooseTrees(${idx})" title="Poner en 0" class="clear-mini-btn">✕</button>
+              </div>
+              <div style="font-size:10px; font-weight:700; color:var(--purple-dark); opacity:0.85;">
+                Úsalo cuando la última ${unitSing} lleva menos de ${fmt(s.tPerU)} pinos para cerrar exacto.
+              </div>
+            </div>
+
+            <!-- Resumen rápido de faltantes en esta tarjeta -->
             <div id="counterRemBar-${idx}">${getCounterRemHtml(tab, m, s)}</div>
           </div>`;
       }).join('');
@@ -1030,79 +2158,64 @@
         const formulaText = `${fmtAuto(s.q)} − (${signSymbol}${fmtAuto(s.netAbs)}) = ${fmtAuto(s.sheetMeta)}`;
 
         return `
-          <div class="rounded-2xl bg-gray-50 border border-gray-200/90 p-3 space-y-2.5">
+          <div class="sheet-card">
             ${tab.mode > 1 ? `
               <div>
-                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Etiqueta de Tamaño #${idx + 1}</label>
+                <label class="field-label">Etiqueta de Tamaño #${idx + 1}</label>
                 <input type="text" value="${escapeHtml(s.name)}" autocomplete="off" spellcheck="false"
                   oninput="updateSheetName(${idx}, this.value)"
-                  class="w-full h-10 rounded-xl bg-white border border-gray-200 px-3 text-xs font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  class="input-ctrl input-white" style="height:40px; font-size:12px;" />
               </div>` : ''}
 
-            <!-- QNTY y Net Available con botones separados - / + -->
-            <div class="grid grid-cols-1 gap-2.5">
-              <div>
-                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">QNTY (de la hoja)</label>
+            <div>
+              <label class="field-label">QNTY (de la hoja)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"
+                placeholder="Ej. 10,000 o 99,940.50"
+                value="${formatLiveNumeric(s.qnty, true)}"
+                oninput="handleNumericInput(this, ${idx}, 'qnty', true)"
+                class="input-ctrl input-white input-lg tabular" />
+            </div>
+
+            <div>
+              <div class="row-between" style="margin-bottom:4px;">
+                <label class="field-label" style="margin:0;">Net Available (elige − o +)</label>
+                <span style="font-size:10px; font-weight:900;" class="${isNeg ? 'text-red' : 'text-blue'}">
+                  ${isNeg ? 'Negativo (−) suma a meta' : 'Positivo (+) resta a meta'}
+                </span>
+              </div>
+              <div class="sign-row">
+                <button type="button" onclick="setNetSign(${idx}, -1)" class="sign-btn ${isNeg ? 'neg-active' : ''}">−</button>
+                <button type="button" onclick="setNetSign(${idx}, 1)" class="sign-btn ${!isNeg ? 'pos-active' : ''}">+</button>
                 <input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"
-                  placeholder="Ej. 99,940.50"
-                  value="${formatLiveNumeric(s.qnty, true)}"
-                  oninput="handleNumericInput(this, ${idx}, 'qnty', true)"
-                  class="w-full h-11 rounded-xl bg-white border border-gray-200 px-3 text-base font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="text-[10px] font-extrabold uppercase text-gray-500">Net Available (elige − o +)</label>
-                  <span id="netSignLabel-${idx}" class="text-[10px] font-black ${isNeg ? 'text-red-600' : 'text-blue-600'}">
-                    ${isNeg ? 'Negativo (−) suma a meta' : 'Positivo (+) resta a meta'}
-                  </span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <button id="netNegBtn-${idx}" type="button" onclick="setNetSign(${idx}, -1)"
-                    class="w-12 h-11 rounded-xl text-xl font-black transition shrink-0 active:scale-95 ${
-                      isNeg
-                        ? 'bg-red-600 text-white shadow-sm ring-2 ring-red-300'
-                        : 'bg-white border border-gray-300 text-gray-500'
-                    }">−</button>
-                  <button id="netPosBtn-${idx}" type="button" onclick="setNetSign(${idx}, 1)"
-                    class="w-12 h-11 rounded-xl text-xl font-black transition shrink-0 active:scale-95 ${
-                      !isNeg
-                        ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-300'
-                        : 'bg-white border border-gray-300 text-gray-500'
-                    }">+</button>
-                  <input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"
-                    placeholder="Ej. 59.50"
-                    value="${formatLiveNumeric(s.net, true)}"
-                    oninput="handleNumericInput(this, ${idx}, 'net', true)"
-                    class="flex-1 min-w-0 h-11 rounded-xl bg-white border border-gray-200 px-3 text-base font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                </div>
+                  placeholder="Ej. 59.50"
+                  value="${formatLiveNumeric(s.net, true)}"
+                  oninput="handleNumericInput(this, ${idx}, 'net', true)"
+                  class="input-ctrl input-white input-lg tabular" style="flex:1; min-width:0;" />
               </div>
             </div>
 
-            <!-- Vista previa de fórmula -->
-            <div id="formulaPreview-${idx}" class="rounded-xl bg-white border border-gray-200 px-2.5 py-1.5 text-[11px] font-bold text-gray-600 flex items-center justify-between tabular">
+            <div id="formulaPreview-${idx}" class="formula-box tabular">
               <span>Meta 100% hoja:</span>
-              <span class="font-black text-gray-900">${formulaText}</span>
+              <b style="color:var(--text);">${formulaText}</b>
             </div>
-            <div id="sheetPalletsPreview-${idx}" class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-1 tabular">
-              ${getSheetPalletsPreviewHtml(s, tab.unit)}
+            <div id="sheetPalletsPreview-${idx}" class="pallets-preview tabular">
+              ${getSheetPalletsPreviewHtml(s, tab.unit, m.exactMode)}
             </div>
 
-            <!-- Empaque: Pinos por caja/bolsa y Cajas/bolsas por paleta -->
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid-2">
               <div>
-                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Pinos / ${unitSing}</label>
+                <label class="field-label">Pinos / ${unitSing}</label>
                 <input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
                   value="${formatLiveNumeric(s.treesPerUnit, false)}"
                   oninput="handleNumericInput(this, ${idx}, 'treesPerUnit', false)"
-                  class="w-full h-11 rounded-xl bg-white border border-gray-200 px-3 text-sm font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  class="input-ctrl input-white tabular" />
               </div>
               <div>
-                <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">${unitPlural} / paleta</label>
+                <label class="field-label">${unitPlural} / paleta</label>
                 <input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false"
                   value="${formatLiveNumeric(s.unitsPerPallet, false)}"
                   oninput="handleNumericInput(this, ${idx}, 'unitsPerPallet', false)"
-                  class="w-full h-11 rounded-xl bg-white border border-gray-200 px-3 text-sm font-black text-gray-900 tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  class="input-ctrl input-white tabular" />
               </div>
             </div>
           </div>`;
@@ -1121,11 +2234,11 @@
         const s = m.sheetStats[0];
         sub.textContent = `Meta 100%: ${fmtAuto(m.meta100)} · ${s.uPerP} × ${fmt(s.tPerU)} = ${fmt(s.tPerP)}/paleta`;
       } else {
-        sub.textContent = `Meta combinada (${tab.mode} hojas): ${fmtAuto(m.meta100)} árb.`;
+        sub.textContent = `Meta combinada (${tab.mode} hojas): ${fmtAuto(m.meta100)} pinos`;
       }
     }
 
-    // Actualiza totales y textos dinámicos mientras escribes SIN reconstruir inputs (mantiene el teclado del iPhone abierto)
+    // Actualiza en vivo sin reconstruir inputs para no cerrar el teclado en iPhone/iPad
     function updateDynamicDisplays() {
       const tab = getTab();
       const m = computeTabMetrics(tab);
@@ -1152,25 +2265,28 @@
           const btnProps = getCloseBtnProps(s.open, s.uPerP, tab.unit);
           cBtn.disabled = btnProps.disabled;
           cBtn.textContent = btnProps.label;
-          cBtn.className = `w-full py-3 px-3 rounded-xl text-xs font-black transition ${btnProps.cls}`;
+          cBtn.className = `close-pallet-btn ${btnProps.cls}`;
         }
+
+        const exactSlot = document.getElementById(`exactFillSlot-${idx}`);
+        if (exactSlot) exactSlot.innerHTML = getExactFillBtnHtml(idx, m, s);
 
         const fPrev = document.getElementById(`formulaPreview-${idx}`);
         if (fPrev) {
           const signSymbol = s.netSign === 1 ? '+' : '−';
-          fPrev.innerHTML = `<span>Meta 100% hoja:</span><span class="font-black text-gray-900">${fmtAuto(s.q)} − (${signSymbol}${fmtAuto(s.netAbs)}) = ${fmtAuto(s.sheetMeta)}</span>`;
+          fPrev.innerHTML = `<span>Meta 100% hoja:</span><b style="color:var(--text);">${fmtAuto(s.q)} − (${signSymbol}${fmtAuto(s.netAbs)}) = ${fmtAuto(s.sheetMeta)}</b>`;
         }
 
         const cRem = document.getElementById(`counterRemBar-${idx}`);
         if (cRem) cRem.innerHTML = getCounterRemHtml(tab, m, s);
 
         const sPalPrev = document.getElementById(`sheetPalletsPreview-${idx}`);
-        if (sPalPrev) sPalPrev.innerHTML = getSheetPalletsPreviewHtml(s, tab.unit);
+        if (sPalPrev) sPalPrev.innerHTML = getSheetPalletsPreviewHtml(s, tab.unit, m.exactMode);
       });
     }
 
     // =========================================================================
-    // 6. ACCIONES DE USUARIO
+    // 7. ACCIONES DEL USUARIO
     // =========================================================================
     function switchTab(id) {
       state.activeTabId = id;
@@ -1197,6 +2313,14 @@
       tab.unit = unit;
       saveState();
       renderAll();
+    }
+
+    function setExactMode(isExact) {
+      const tab = getTab();
+      tab.exactMode = Boolean(isExact);
+      saveState();
+      renderAll();
+      showToast(tab.exactMode ? 'Modo Meta Exacta (100%) activado 🎯' : 'Modo 100%–110% activado');
     }
 
     function toggleConfigSection() {
@@ -1228,18 +2352,13 @@
       const formatted = formatLiveNumeric(el.value, allowDecimal);
       el.value = formatted;
 
-      // Restaura cursor tomando en cuenta las comas insertadas
       let newPos = 0;
       let seen = 0;
       while (newPos < formatted.length && seen < meaningfulBefore) {
         if (formatted[newPos] !== ',') seen++;
         newPos++;
       }
-      try {
-        el.setSelectionRange(newPos, newPos);
-      } catch (e) {
-        // Algunos inputs no permiten setSelectionRange
-      }
+      try { el.setSelectionRange(newPos, newPos); } catch (e) {}
 
       const tab = getTab();
       tab.sheets[idx][field] = formatted;
@@ -1257,6 +2376,26 @@
 
       const inputEl = document.getElementById(field === 'closed' ? `closedInput-${idx}` : `openInput-${idx}`);
       if (inputEl) inputEl.value = formatLiveNumeric(next, false) || '0';
+      updateDynamicDisplays();
+    }
+
+    function fillExactLooseTrees(idx, amount) {
+      const tab = getTab();
+      const s = tab.sheets[idx];
+      const current = Math.max(0, parseInt(parseCleanNumber(s.looseTrees), 10) || 0);
+      const next = current + Math.max(0, parseInt(amount, 10) || 0);
+      s.looseTrees = String(next);
+      saveState();
+      renderAll();
+      showToast(`+${fmt(amount)} pinos agregados en ${getUnitWord(tab.unit, 1)} parcial 🎯`);
+    }
+
+    function clearLooseTrees(idx) {
+      const tab = getTab();
+      tab.sheets[idx].looseTrees = 0;
+      saveState();
+      const inp = document.getElementById(`looseInput-${idx}`);
+      if (inp) inp.value = '';
       updateDynamicDisplays();
     }
 
@@ -1370,10 +2509,11 @@
       const archived = archiveTabToHistory(tab, 'auto');
       tab.orderName = '';
       tab.symbol = '';
+      tab.exactMode = false;
       tab.sheets = [
-        createSheet(tab.mode > 1 ? 'Tamaño +3' : 'Hoja Principal', '', '', -1, 500, 12, 0, 0, []),
-        createSheet('Tamaño +6', '', '', -1, 500, 12, 0, 0, []),
-        createSheet('Tamaño 3', '', '', -1, 500, 12, 0, 0, [])
+        createSheet(tab.mode > 1 ? 'Tamaño +3' : 'Hoja Principal', '', '', -1, 500, 12, 0, 0, [], 0),
+        createSheet('Tamaño +6', '', '', -1, 500, 12, 0, 0, [], 0),
+        createSheet('Tamaño 3', '', '', -1, 500, 12, 0, 0, [], 0)
       ];
       state.configOpen = true;
       saveState();
@@ -1383,7 +2523,7 @@
     }
 
     // =========================================================================
-    // 6B. HISTORIAL DE ÓRDENES (RESPALDO AUTOMÁTICO, CONSULTA Y RESTAURACIÓN)
+    // 8. HISTORIAL DE ÓRDENES (CON FILTRO POR FECHA Y RESUMEN DE LO HECHO)
     // =========================================================================
     function hasTabData(tab) {
       const m = computeTabMetrics(tab);
@@ -1400,7 +2540,6 @@
       }
     }
 
-    // Devuelve YYYY-MM-DD en la zona horaria local para coincidir exacto con el selector de fecha
     function toLocalDateKey(isoOrDate) {
       try {
         const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
@@ -1438,7 +2577,7 @@
     function archiveTabToHistory(tab, source = 'auto') {
       if (!tab || !hasTabData(tab)) return false;
       const m = computeTabMetrics(tab);
-      const totalOpenUnits = m.sheetStats.reduce((sum, s) => sum + s.open, 0);
+      const donePhrase = buildTotalDonePhrase(tab, m);
 
       const snapshot = {
         id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -1452,21 +2591,27 @@
           symbol: tab.symbol || '',
           unit: tab.unit || 'cajas',
           mode: tab.mode || 1,
+          exactMode: Boolean(tab.exactMode),
           sheets: JSON.parse(JSON.stringify(tab.sheets || []))
         },
         summary: {
           meta100: m.meta100,
           meta110: m.meta110,
+          exactMode: m.exactMode,
           packedTrees: m.packedTrees,
           pct: m.pct,
+          donePhrase,
           totalFullClosed: m.totalFullClosed,
           totalPartialClosed: m.totalPartialClosed,
-          totalOpenUnits,
+          totalOpenUnits: m.totalOpenUnits,
+          totalLooseTrees: m.totalLooseTrees,
           sheetsBreakdown: m.sheetStats.map(s => ({
             name: s.name,
             closed: s.closed,
             partials: s.partialPallets.length,
             open: s.open,
+            looseTrees: s.looseTrees,
+            doneText: formatDoneBreakdown(s, tab.unit),
             trees: s.trees
           }))
         }
@@ -1494,9 +2639,7 @@
     function openHistoryModal() {
       const tab = getTab();
       const btnLbl = document.getElementById('saveCurrentHistoryBtnLabel');
-      if (btnLbl) {
-        btnLbl.textContent = `Guardar "${tab.orderName || tab.lineName}" en el Historial`;
-      }
+      if (btnLbl) btnLbl.textContent = `Guardar "${tab.orderName || tab.lineName}" en el Historial`;
       const searchEl = document.getElementById('historySearchInput');
       if (searchEl) searchEl.value = '';
       const dateEl = document.getElementById('historyDateInput');
@@ -1514,7 +2657,6 @@
       const query = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
       const dateFilter = (document.getElementById('historyDateInput')?.value || '').trim();
 
-      // Actualiza estado visual de los botones rápidos de fecha
       const todayKey = toLocalDateKey(new Date());
       const yestDate = new Date();
       yestDate.setDate(yestDate.getDate() - 1);
@@ -1524,23 +2666,9 @@
       const yesterdayBtn = document.getElementById('historyDateYesterdayBtn');
       const clearBtn = document.getElementById('historyDateClearBtn');
 
-      if (todayBtn) {
-        todayBtn.className = `h-10 px-2.5 rounded-xl border text-[11px] font-extrabold shrink-0 active:scale-95 transition ${
-          dateFilter === todayKey
-            ? 'bg-emerald-600 border-emerald-600 text-white'
-            : 'bg-gray-100 border-gray-200 text-gray-700'
-        }`;
-      }
-      if (yesterdayBtn) {
-        yesterdayBtn.className = `h-10 px-2.5 rounded-xl border text-[11px] font-extrabold shrink-0 active:scale-95 transition ${
-          dateFilter === yesterdayKey
-            ? 'bg-emerald-600 border-emerald-600 text-white'
-            : 'bg-gray-100 border-gray-200 text-gray-700'
-        }`;
-      }
-      if (clearBtn) {
-        clearBtn.classList.toggle('hidden', !dateFilter);
-      }
+      if (todayBtn) todayBtn.className = `date-quick-btn ${dateFilter === todayKey ? 'active' : ''}`;
+      if (yesterdayBtn) yesterdayBtn.className = `date-quick-btn ${dateFilter === yesterdayKey ? 'active' : ''}`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', !dateFilter);
 
       const items = (state.history || []).filter(item => {
         const itemDateKey = toLocalDateKey(item.savedAt);
@@ -1558,11 +2686,13 @@
       if (items.length === 0) {
         const hasFilters = Boolean(query || dateFilter);
         container.innerHTML = `
-          <div class="py-10 px-4 text-center space-y-2">
-            <div class="text-2xl">📂</div>
-            <div class="text-xs font-black text-gray-700">${hasFilters ? 'Sin órdenes para esa búsqueda o fecha' : 'Aún no hay órdenes en el historial'}</div>
-            <p class="text-[11px] font-semibold text-gray-400">${hasFilters ? 'Prueba con otro día o quita los filtros para ver todo.' : 'Cada vez que limpies una orden o toques "Guardar orden actual", aparecerá aquí.'}</p>
-            ${hasFilters ? `<button type="button" onclick="clearAllHistoryFilters()" class="mt-1 px-3.5 py-2 rounded-xl bg-gray-900 text-white text-[11px] font-extrabold active:scale-95 transition">Ver todo el historial</button>` : ''}
+          <div style="padding:36px 16px; text-align:center;">
+            <div style="font-size:26px;">📂</div>
+            <div style="font-size:13px; font-weight:900; margin-top:6px;">${hasFilters ? 'Sin órdenes para esa búsqueda o fecha' : 'Aún no hay órdenes en el historial'}</div>
+            <p style="font-size:11px; font-weight:600; color:var(--text-soft); margin:6px 0 10px;">
+              ${hasFilters ? 'Prueba con otro día o quita los filtros para ver todo.' : 'Cada vez que limpies una orden o toques "Guardar orden actual", aparecerá aquí.'}
+            </p>
+            ${hasFilters ? `<button type="button" onclick="clearAllHistoryFilters()" class="hdr-btn btn-dark" style="border:none;">Ver todo el historial</button>` : ''}
           </div>`;
         return;
       }
@@ -1570,74 +2700,53 @@
       container.innerHTML = items.map(item => {
         const od = item.orderData || {};
         const sm = item.summary || {};
-        const cStyle = COLOR_STYLES[od.color] || COLOR_STYLES.ORANGE;
         const unitPlural = getUnitWord(od.unit || 'cajas', 2);
         const modeText = od.mode > 1 ? `Sorteo (${od.mode})` : 'Normal';
         const pctVal = Number(sm.pct) || 0;
-        const statusColor = pctVal > 110
-          ? 'text-red-600 bg-red-50 border-red-200'
-          : pctVal >= 100
-            ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-            : 'text-blue-700 bg-blue-50 border-blue-200';
-
-        const sourceBadge = item.source === 'auto'
-          ? '<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[9px] font-extrabold uppercase">Al limpiar</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold uppercase">Manual</span>';
+        const maxPct = sm.exactMode ? 100.001 : 110.001;
+        const statusCls = pctVal > maxPct ? 'ans-red text-red' : pctVal >= 100 ? 'ans-green text-green' : 'ans-blue text-blue';
+        const doneLine = sm.donePhrase || `${sm.totalFullClosed || 0} paletas${sm.totalOpenUnits > 0 ? ` + ${sm.totalOpenUnits} ${unitPlural}` : ''}`;
 
         const breakdownHtml = Array.isArray(sm.sheetsBreakdown) && sm.sheetsBreakdown.length > 1
-          ? `<div class="pt-1.5 border-t border-gray-100 space-y-1">
+          ? `<div style="padding-top:6px; border-top:1px solid var(--border-soft); display:flex; flex-direction:column; gap:3px;">
               ${sm.sheetsBreakdown.map(sh => `
-                <div class="flex items-center justify-between text-[11px] tabular">
-                  <span class="font-bold text-gray-600 truncate pr-2">${escapeHtml(sh.name)}</span>
-                  <span class="font-extrabold text-gray-900 shrink-0">${sh.closed}p${sh.partials > 0 ? ` + ${sh.partials}parc` : ''}${sh.open > 0 ? ` + ${sh.open}${od.unit === 'bolsas' ? 'b' : 'c'}` : ''} (${fmt(sh.trees)})</span>
+                <div class="row-between tabular" style="font-size:11px;">
+                  <span class="truncate" style="font-weight:700; color:var(--text-muted);">${escapeHtml(sh.name)}</span>
+                  <b style="flex-shrink:0;">${escapeHtml(sh.doneText || `${sh.closed}p`)} (${fmt(sh.trees)})</b>
                 </div>`).join('')}
             </div>`
           : '';
 
         return `
-          <div class="bg-white rounded-2xl border border-gray-200/90 p-3 space-y-2 shadow-xs">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-sm font-black text-gray-900 truncate max-w-[180px]">${escapeHtml(od.orderName || 'Sin nombre')}</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase border ${cStyle.pill}">${escapeHtml(od.symbol ? `${od.color} · ${od.symbol}` : (od.color || 'ORANGE'))}</span>
-                  ${sourceBadge}
+          <div class="hist-card">
+            <div class="row-between" style="align-items:flex-start;">
+              <div style="min-width:0;">
+                <div class="order-title-row">
+                  <span style="font-size:14px; font-weight:900; max-width:170px;" class="truncate">${escapeHtml(od.orderName || 'Sin nombre')}</span>
+                  <span class="color-pill pill-${od.color || 'ORANGE'}" style="font-size:9px;">${escapeHtml(od.symbol ? `${od.color} · ${od.symbol}` : (od.color || 'ORANGE'))}</span>
+                  ${sm.exactMode ? '<span class="exact-pill" style="font-size:9px;">EXACTA</span>' : ''}
                 </div>
-                <div class="text-[10px] font-bold text-gray-400 mt-0.5">${escapeHtml(item.lineName)} · ${modeText} · ${escapeHtml(formatDateTimeShort(item.savedAt))}</div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-soft); margin-top:2px;">
+                  ${escapeHtml(item.lineName)} · ${modeText} · ${escapeHtml(formatDateTimeShort(item.savedAt))}
+                </div>
               </div>
-              <span class="px-2 py-1 rounded-xl border text-xs font-black tabular shrink-0 ${statusColor}">${fmt(pctVal, 1)}%</span>
+              <span class="ans-box ${statusCls} tabular" style="padding:4px 8px; border-radius:10px; font-size:12px; font-weight:900; flex-shrink:0;">${fmt(pctVal, 1)}%</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-1.5 text-[11px] tabular">
-              <div class="rounded-xl bg-gray-50 px-2.5 py-1.5">
-                <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Empacado</span>
-                <span class="font-black text-gray-900">${fmt(sm.packedTrees)} árb.</span>
+            <div class="ans-box ${pctVal >= 100 && pctVal <= maxPct ? 'ans-green' : ''}" style="padding:8px 10px; background:${pctVal >= 100 && pctVal <= maxPct ? '' : 'var(--gray-50)'};">
+              <div class="kicker" style="font-size:9px;">Hiciste</div>
+              <div style="font-size:13px; font-weight:900; margin-top:2px;" class="tabular">${escapeHtml(doneLine)}</div>
+              <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-top:2px;" class="tabular">
+                ${fmt(sm.packedTrees)} pinos · Meta: ${fmtAuto(sm.meta100)}${sm.exactMode ? ' (Exacta)' : ` / ${fmtAuto(sm.meta110)}`}
               </div>
-              <div class="rounded-xl bg-gray-50 px-2.5 py-1.5">
-                <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Meta 100% / 110%</span>
-                <span class="font-black text-gray-900">${fmtAuto(sm.meta100)} / ${fmtAuto(sm.meta110)}</span>
-              </div>
-            </div>
-
-            <div class="text-[11px] font-bold text-gray-600 tabular">
-              Paletas: <b class="text-gray-900">${sm.totalFullClosed || 0} completas</b>${sm.totalPartialClosed > 0 ? ` + <b class="text-amber-800">${sm.totalPartialClosed} parcial(es)</b>` : ''}${sm.totalOpenUnits > 0 ? ` + <b class="text-blue-700">${sm.totalOpenUnits} ${unitPlural} abiertas</b>` : ''}
             </div>
 
             ${breakdownHtml}
 
-            <div class="pt-1.5 border-t border-gray-100 flex items-center gap-1.5">
-              <button type="button" onclick="restoreFromHistory('${escapeHtml(item.id)}')"
-                class="flex-1 py-2 px-2.5 rounded-xl bg-gray-900 text-white text-[11px] font-extrabold active:scale-95 transition">
-                🔄 Restaurar aquí
-              </button>
-              <button type="button" onclick="copyHistoryItem('${escapeHtml(item.id)}')"
-                class="py-2 px-3 rounded-xl bg-gray-100 text-gray-800 text-[11px] font-extrabold active:scale-95 transition">
-                📋 Copiar
-              </button>
-              <button type="button" onclick="deleteHistoryItem('${escapeHtml(item.id)}')" title="Eliminar del historial"
-                class="py-2 px-2.5 rounded-xl bg-red-50 text-red-600 text-[11px] font-black active:scale-95 transition">
-                ✕
-              </button>
+            <div style="display:flex; gap:6px; padding-top:6px; border-top:1px solid var(--border-soft);">
+              <button type="button" onclick="restoreFromHistory('${escapeHtml(item.id)}')" class="hdr-btn btn-dark" style="flex:1; border:none;">🔄 Restaurar aquí</button>
+              <button type="button" onclick="copyHistoryItem('${escapeHtml(item.id)}')" class="hdr-btn">📋 Copiar</button>
+              <button type="button" onclick="deleteHistoryItem('${escapeHtml(item.id)}')" title="Eliminar" class="hdr-btn hdr-btn-danger" style="width:36px; padding:0;">✕</button>
             </div>
           </div>`;
       }).join('');
@@ -1648,7 +2757,6 @@
       if (!item || !item.orderData) return;
 
       const tab = getTab();
-      // Respalda lo que había en la pestaña actual si tenía datos, para nunca perder nada al restaurar
       if (hasTabData(tab)) {
         archiveTabToHistory(tab, 'auto');
       }
@@ -1659,10 +2767,15 @@
       tab.symbol = restored.symbol || '';
       tab.unit = restored.unit || 'cajas';
       tab.mode = restored.mode || 1;
+      tab.exactMode = Boolean(restored.exactMode);
       tab.sheets = Array.isArray(restored.sheets) ? restored.sheets : [];
       while (tab.sheets.length < 3) {
-        tab.sheets.push(createSheet(`Tamaño ${tab.sheets.length + 1}`, '', '', -1, 500, 12, 0, 0, []));
+        tab.sheets.push(createSheet(`Tamaño ${tab.sheets.length + 1}`, '', '', -1, 500, 12, 0, 0, [], 0));
       }
+      tab.sheets.forEach(s => {
+        if (!Array.isArray(s.partialPallets)) s.partialPallets = [];
+        if (s.looseTrees === undefined || s.looseTrees === null) s.looseTrees = 0;
+      });
 
       saveState();
       closeHistoryModal();
@@ -1679,24 +2792,11 @@
       const lines = [
         `🕒 HISTORIAL — ${item.lineName} | ${od.orderName || 'Sin nombre'} (${colorBadge})`,
         `Guardado: ${formatDateTimeShort(item.savedAt)}`,
-        `Empacado: ${fmt(sm.packedTrees)} árboles (${fmt(sm.pct, 1)}%)`,
-        `Meta 100%: ${fmtAuto(sm.meta100)} | Tope 110%: ${fmtAuto(sm.meta110)}`,
-        `Paletas: ${sm.totalFullClosed || 0} completas${sm.totalPartialClosed > 0 ? ` + ${sm.totalPartialClosed} parcial(es)` : ''}${sm.totalOpenUnits > 0 ? ` + ${sm.totalOpenUnits} ${getUnitWord(od.unit || 'cajas', sm.totalOpenUnits)} abiertas` : ''}`
+        `Hiciste: ${sm.donePhrase || `${sm.totalFullClosed || 0} paletas`}`,
+        `Total empacado: ${fmt(sm.packedTrees)} pinos (${fmt(sm.pct, 1)}%)`,
+        sm.exactMode ? `Meta Exacta (100%): ${fmtAuto(sm.meta100)}` : `Meta 100%: ${fmtAuto(sm.meta100)} | Tope 110%: ${fmtAuto(sm.meta110)}`
       ];
-
-      const ta = document.createElement('textarea');
-      ta.value = lines.join('\n');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Resumen del historial copiado ✓');
-      } catch (e) {
-        showToast('No se pudo copiar');
-      }
-      document.body.removeChild(ta);
+      copyTextFallback(lines.join('\n'), 'Resumen del historial copiado ✓');
     }
 
     function deleteHistoryItem(historyId) {
@@ -1707,66 +2807,63 @@
       showToast('Registro eliminado del historial');
     }
 
-    function openHelpModal() {
-      document.getElementById('helpModal').classList.remove('hidden');
-    }
+    function openHelpModal() { document.getElementById('helpModal').classList.remove('hidden'); }
+    function closeHelpModal() { document.getElementById('helpModal').classList.add('hidden'); }
 
-    function closeHelpModal() {
-      document.getElementById('helpModal').classList.add('hidden');
-    }
-
-    function copySummary() {
-      const tab = getTab();
-      const m = computeTabMetrics(tab);
-      const colorBadge = tab.symbol ? `${tab.color} · ${tab.symbol}` : tab.color;
-
-      const lines = [
-        `🌲 ${tab.lineName} — ${tab.orderName || 'Sin nombre'} (${colorBadge})`,
-        `Avance: ${fmt(m.packedTrees)} árboles (${fmt(m.pct, 1)}%)`,
-        `Meta 100%: ${fmtAuto(m.meta100)} | Tope 110%: ${fmtAuto(m.meta110)}`
-      ];
-
-      if (tab.mode === 1) {
-        const s = m.sheetStats[0];
-        const b100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
-        const b110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
-        const partialTxt = s.partialPallets.length > 0
-          ? ` + ${s.partialPallets.length} parcial(es) (${s.partialUnits} ${getUnitWord(tab.unit, s.partialUnits)})`
-          : '';
-        lines.push(`Llevamos: ${s.closed} paletas cerradas${partialTxt} + ${s.open} ${getUnitWord(tab.unit, s.open)} abiertas`);
-        lines.push(`Para 100%: ${b100 === 0 ? 'Completado' : formatPalletsUnitsLong(b100, s.uPerP, tab.unit)}`);
-        lines.push(`Tope 110%: ${m.excess110 > 0 ? `Pasado por ${fmt(Math.ceil(m.excess110))} árb.` : formatPalletsUnitsLong(b110, s.uPerP, tab.unit)}`);
-      } else {
-        lines.push(`Paletas cerradas: ${m.totalFullClosed} completas${m.totalPartialClosed > 0 ? ` + ${m.totalPartialClosed} parcial(es)` : ''}`);
-        lines.push(`Falta para 100%: ${m.remTrees100 === 0 ? 'Completado' : `${fmt(Math.ceil(m.remTrees100))} árboles`}`);
-        lines.push(`Margen hasta 110%: ${m.excess110 > 0 ? `Pasado por ${fmt(Math.ceil(m.excess110))} árb.` : `${fmt(Math.floor(m.remTrees110))} árboles`}`);
-        m.sheetStats.forEach(s => {
-          const u100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
-          const u110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
-          lines.push(`  • ${s.name}: 100% = ${u100 === 0 ? 'Listo' : formatPalletsUnitsLong(u100, s.uPerP, tab.unit)} | 110% = ${m.excess110 > 0 ? 'Pasado' : formatPalletsUnitsLong(u110, s.uPerP, tab.unit)}`);
-        });
-      }
-
+    function copyTextFallback(text, successMsg) {
       const ta = document.createElement('textarea');
-      ta.value = lines.join('\n');
+      ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('Resumen copiado ✓');
+        showToast(successMsg);
       } catch (e) {
-        showToast('No se pudo copiar el resumen');
+        showToast('No se pudo copiar');
       }
       document.body.removeChild(ta);
     }
 
+    function copySummary() {
+      const tab = getTab();
+      const m = computeTabMetrics(tab);
+      const colorBadge = tab.symbol ? `${tab.color} · ${tab.symbol}` : tab.color;
+      const donePhrase = buildTotalDonePhrase(tab, m);
+
+      const lines = [
+        `🌲 ${tab.lineName} — ${tab.orderName || 'Sin nombre'} (${colorBadge})`,
+        `Hiciste: ${donePhrase}`,
+        `Avance: ${fmt(m.packedTrees)} pinos (${fmt(m.pct, 1)}%)`,
+        m.exactMode ? `Meta Exacta (100%): ${fmtAuto(m.meta100)}` : `Meta 100%: ${fmtAuto(m.meta100)} | Tope 110%: ${fmtAuto(m.meta110)}`
+      ];
+
+      if (tab.mode === 1) {
+        const s = m.sheetStats[0];
+        if (m.exactMode) {
+          lines.push(`Falta exacto: ${m.excess110 > 0 ? `Pasado por ${fmt(Math.ceil(m.excess110))} pinos` : m.remTrees100 === 0 ? '¡Exacto 100%!' : formatExactTreesBreakdown(m.remTrees100, s.tPerU, s.uPerP, tab.unit)}`);
+        } else {
+          const b100 = m.remTrees100 > 0 ? Math.ceil(m.remTrees100 / s.tPerU) : 0;
+          const b110 = m.remTrees110 > 0 ? Math.floor(m.remTrees110 / s.tPerU) : 0;
+          lines.push(`Para 100%: ${b100 === 0 ? 'Completado' : formatPalletsUnitsLong(b100, s.uPerP, tab.unit)}`);
+          lines.push(`Tope 110%: ${m.excess110 > 0 ? `Pasado por ${fmt(Math.ceil(m.excess110))} pinos` : formatPalletsUnitsLong(b110, s.uPerP, tab.unit)}`);
+        }
+      } else {
+        m.sheetStats.forEach(s => {
+          lines.push(`  • ${s.name}: hiciste ${formatDoneBreakdown(s, tab.unit)} (${fmt(s.trees)} pinos)`);
+        });
+      }
+
+      copyTextFallback(lines.join('\n'), 'Resumen copiado ✓');
+    }
+
     // =========================================================================
-    // 7. INICIALIZACIÓN
+    // 9. INICIALIZACIÓN
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      updateNetworkIndicator(false);
       renderAll();
     });
   </script>
